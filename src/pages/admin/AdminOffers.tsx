@@ -8,6 +8,7 @@ import type {
   OfferCategory,
 } from "../../features/offers/Offers.types";
 
+// Form state type
 type FormState = {
   title: string;
   destination: string;
@@ -21,6 +22,7 @@ type FormState = {
   includes: string;
 };
 
+// Default empty form
 const emptyForm: FormState = {
   title: "",
   destination: "",
@@ -35,21 +37,21 @@ const emptyForm: FormState = {
 };
 
 export default function AdminOffers() {
-  const [items, setItems] = useState<Offer[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [items, setItems] = useState<Offer[]>([]); // list of offers
+  const [editingId, setEditingId] = useState<string | null>(null); // currently editing offer ID
+  const [form, setForm] = useState<FormState>(emptyForm); // form state
+  const [uploading, setUploading] = useState(false); // image uploading state
+  const [preview, setPreview] = useState(""); // image preview
+  const [loading, setLoading] = useState(true); // loading state
 
-  const [uploading, setUploading] = useState(false);
-  const [preview, setPreview] = useState("");
-
-  const [loading, setLoading] = useState(true);
-
+  // Check if currently editing
   const isEditing = useMemo(() => !!editingId, [editingId]);
 
+  // Load offers when component mounts
   useEffect(() => {
     (async () => {
       try {
-        const data = await offersApi.list();
+        const data = await offersApi.list(); // READ
         setItems(data);
       } finally {
         setLoading(false);
@@ -57,10 +59,12 @@ export default function AdminOffers() {
     })();
   }, []);
 
+  // Update form values
   function onChange<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((p) => ({ ...p, [key]: value }));
   }
 
+  // Reset form to default
   function reset() {
     setEditingId(null);
     setForm(emptyForm);
@@ -68,6 +72,7 @@ export default function AdminOffers() {
     setUploading(false);
   }
 
+  // Start editing an offer
   function startEdit(o: Offer) {
     setEditingId(o.id);
     setForm({
@@ -85,23 +90,28 @@ export default function AdminOffers() {
     setPreview(o.imageUrl ?? "");
   }
 
+  // Delete an offer
   async function remove(id: string) {
-    await offersApi.remove(id);
-    const next = await offersApi.list();
+    await offersApi.remove(id); // DELETE
+    const next = await offersApi.list(); // refresh list
     setItems(next);
     if (editingId === id) reset();
   }
 
+  // Logout admin
   function logout() {
     auth.logout();
     window.location.href = "/admin/login";
   }
 
+  // Handle form submission (CREATE or UPDATE)
   async function submit(e: React.SubmitEvent) {
     e.preventDefault();
     if (!form.title.trim() || !form.destination.trim()) return;
 
     const price = Number(form.priceFrom);
+
+    // Convert includes string to array
     const includesArr = form.includes
       .split(",")
       .map((s) => s.trim())
@@ -119,15 +129,16 @@ export default function AdminOffers() {
       active: form.active,
       includes: includesArr.length ? includesArr : undefined,
     };
+
     if (isEditing && editingId) {
-      await offersApi.update(editingId, payload);
+      await offersApi.update(editingId, payload); // UPDATE
       const next = await offersApi.list();
       setItems(next);
       reset();
       return;
     }
 
-    await offersApi.create(payload);
+    await offersApi.create(payload); // CREATE
     const next = await offersApi.list();
     setItems(next);
     reset();
@@ -135,6 +146,7 @@ export default function AdminOffers() {
 
   return (
     <div className="grid gap-8">
+      {/* Header and Logout */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Manage offers</h1>
@@ -167,6 +179,7 @@ export default function AdminOffers() {
           </div>
 
           <div className="mt-5 grid gap-4">
+            {/* Title input */}
             <div className="grid gap-2">
               <label className="text-sm font-semibold">Title</label>
               <input
@@ -177,6 +190,7 @@ export default function AdminOffers() {
               />
             </div>
 
+            {/* Destination input */}
             <div className="grid gap-2">
               <label className="text-sm font-semibold">Destination</label>
               <input
@@ -187,6 +201,7 @@ export default function AdminOffers() {
               />
             </div>
 
+            {/* Price, Currency, Category */}
             <div className="grid grid-cols-3 gap-4">
               <div className="grid gap-2">
                 <label className="text-sm font-semibold">Price from</label>
@@ -227,7 +242,7 @@ export default function AdminOffers() {
               </div>
             </div>
 
-            {/* IMAGE UPLOAD (SUPABASE STORAGE) */}
+            {/* Image Upload */}
             <div className="grid gap-2">
               <label className="text-sm font-semibold">Offer photo</label>
               <input
@@ -238,23 +253,23 @@ export default function AdminOffers() {
                   const file = e.target.files?.[0];
                   if (!file) return;
 
-                  setPreview(URL.createObjectURL(file));
+                  setPreview(URL.createObjectURL(file)); // temporary preview
                   setUploading(true);
 
                   try {
-                    const url = await uploadOfferImage(file);
-                    onChange("imageUrl", url);
+                    const url = await uploadOfferImage(file); // upload to Supabase
+                    onChange("imageUrl", url); // save url in form
                     setPreview(url);
                   } catch (err) {
                     console.error(err);
                     alert(`Upload failed: ${String((err as any)?.message ?? err)}`);
-
                   } finally {
                     setUploading(false);
                   }
                 }}
               />
 
+              {/* Preview image */}
               {preview ? (
                 <img
                   src={preview}
@@ -283,6 +298,7 @@ export default function AdminOffers() {
               />
             </div>
 
+            {/* Active checkbox */}
             <label className="flex items-center gap-3 text-sm font-semibold">
               <input
                 type="checkbox"
@@ -293,6 +309,7 @@ export default function AdminOffers() {
               Active (show on website)
             </label>
 
+            {/* Includes textarea */}
             <div className="grid gap-2">
               <label className="text-sm font-semibold">Includes (comma separated)</label>
               <textarea
@@ -303,16 +320,17 @@ export default function AdminOffers() {
               />
             </div>
 
+            {/* Submit button */}
             <button
-                type="submit"
-                className="rounded-xl bg-red-600 px-4 py-3 text-white text-sm font-semibold hover:bg-red-700"
->
+              type="submit"
+              className="rounded-xl bg-red-600 px-4 py-3 text-white text-sm font-semibold hover:bg-red-700"
+            >
               {isEditing ? "Update offer" : "Add offer"}
             </button>
           </div>
         </form>
 
-        {/* LIST */}
+        {/* LIST OF OFFERS */}
         <div className="rounded-2xl border bg-white p-6">
           <h2 className="font-semibold">Offers</h2>
 
