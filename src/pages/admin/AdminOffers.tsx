@@ -1,416 +1,173 @@
-import { useMemo, useState, useEffect } from "react";
+import { useState, type FormEvent } from "react";
+import { ArrowLeft, Copy, Download, Eye, EyeOff, ImagePlus, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { useAgency } from "../../features/agency/context";
+import type { Offer, OfferCategory } from "../../features/offers/Offers.types";
+import { offersApi, status } from "../../features/offers/offers.api";
 import { uploadOfferImage } from "../../features/offers/offers.upload";
-import { offersApi } from "../../features/offers/offers.api";
-import { auth } from "../../features/auth/auth.store";
-import type {
-  Currency,
-  Offer,
-  OfferCategory,
-} from "../../features/offers/Offers.types";
+import { destinations, photo } from "../../features/trips/destinations";
+import { displayDate } from "../../features/trips/trip";
 
-// Form state type
-type FormState = {
-  title: string;
-  destination: string;
-  priceFrom: string;
-  currency: Currency;
-  category: OfferCategory;
-  imageUrl: string;
-  startDate: string;
-  endDate: string;
-  active: boolean;
-  includes: string;
-};
+const empty: Offer = { id: "", createdAt: "", title: "", destination: "", category: "Holiday", currency: "EUR", priceFrom: 0, active: false };
+const categories: OfferCategory[] = ["Holiday", "Flights", "CityBreak", "Summer", "LastMinute", "Other"];
+const gallery = [...destinations.map(d => d.id), "flight", "bodrum", "hurghada"];
 
-// Default empty form
-const emptyForm: FormState = {
-  title: "",
-  destination: "",
-  priceFrom: "",
-  currency: "EUR",
-  category: "Holiday",
-  imageUrl: "",
-  startDate: "",
-  endDate: "",
-  active: true,
-  includes: "",
-};
-
-export default function AdminOffers() {
-  const [items, setItems] = useState<Offer[]>([]); // list of offers
-  const [editingId, setEditingId] = useState<string | null>(null); // currently editing offer ID
-  const [form, setForm] = useState<FormState>(emptyForm); // form state
-  const [uploading, setUploading] = useState(false); // image uploading state
-  const [preview, setPreview] = useState(""); // image preview
-  const [loading, setLoading] = useState(true); // loading state
-
-  const [error, setError] = useState("");
+function Editor({ initial, close, commit }: { initial: Offer; close: () => void; commit: (offer: Offer) => Promise<void> }) {
+  const { content } = useAgency();
+  const [o, set] = useState(initial);
+  const [included, setIncluded] = useState(initial.includes?.join("\n") || "");
   const [busy, setBusy] = useState(false);
-
-  // Check if currently editing
-  const isEditing = useMemo(() => !!editingId, [editingId]);
-
-  // Load offers when component mounts
-  useEffect(() => {
-    (async () => {
-      try {
-        const data = await offersApi.list(); // READ
-        setItems(data);
-      } catch {
-        setError("Could not load offers. Refresh the page to retry.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  // Update form values
-  function onChange<K extends keyof FormState>(key: K, value: FormState[K]) {
-    setForm((p) => ({ ...p, [key]: value }));
+  const [error, setError] = useState("");
+  const patch = (changes: Partial<Offer>) => set(prev => ({ ...prev, ...changes }));
+  function template(id: string) {
+    const resort = content.resorts.find(r => r.id === id);
+    if (!resort) return;
+    patch({ title: resort.hotel, destination: resort.city, imageUrl: photo(id), active: false });
+    setIncluded(resort.text);
   }
-
-  // Reset form to default
-  function reset() {
-    setEditingId(null);
-    setForm(emptyForm);
-    setPreview("");
-    setUploading(false);
-  }
-
-  // Start editing an offer
-  function startEdit(o: Offer) {
-    setError("");
-    window.scrollTo(0, 0);
-    setEditingId(o.id);
-    setForm({
-      title: o.title,
-      destination: o.destination,
-      priceFrom: String(o.priceFrom),
-      currency: o.currency,
-      category: o.category,
-      imageUrl: o.imageUrl ?? "",
-      startDate: o.startDate ?? "",
-      endDate: o.endDate ?? "",
-      active: o.active,
-      includes: (o.includes ?? []).join(", "),
-    });
-    setPreview(o.imageUrl ?? "");
-  }
-
-  // Delete an offer
-  async function remove(id: string) {
-    if (!window.confirm("Delete this offer permanently?")) return;
+  async function upload(file: File) {
     setBusy(true);
     setError("");
-    try {
-      await offersApi.remove(id);
-      setItems(items.filter(o => o.id !== id));
-      if (editingId === id) reset();
-    } catch {
-      setError("Could not delete this offer. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    try { patch({ imageUrl: await uploadOfferImage(file) }); }
+    catch (e) { setError(e instanceof Error ? e.message : "Photo upload failed."); }
+    finally { setBusy(false); }
   }
-
-  // Logout admin
-  function logout() {
-    auth.logout();
-    window.location.href = "/admin/login";
-  }
-
-  // Handle form submission (CREATE or UPDATE)
-  async function submit(e: React.SubmitEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!form.title.trim() || !form.destination.trim()) return;
-
-    const price = Number(form.priceFrom);
-
-    // Convert includes string to array
-    const includesArr = form.includes
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const payload = {
-      title: form.title.trim(),
-      destination: form.destination.trim(),
-      priceFrom: Number.isFinite(price) ? price : 0,
-      currency: form.currency,
-      category: form.category,
-      imageUrl: form.imageUrl.trim() || undefined,
-      startDate: form.startDate || undefined,
-      endDate: form.endDate || undefined,
-      active: form.active,
-      includes: includesArr.length ? includesArr : undefined,
-    };
-
-    setBusy(true);
     setError("");
-    try {
-      if (editingId) await offersApi.update(editingId, payload);
-      else await offersApi.create(payload);
-    } catch {
-      setError("Could not save the offer. Check the details and try again.");
-      return;
-    } finally {
-      setBusy(false);
-    }
-    reset();
-    try {
-      setItems(await offersApi.list());
-    } catch {
-      setError("Offer saved. Refresh the page to reload the list.");
-    }
+    const offer = { ...o, title: o.title.trim(), destination: o.destination.trim(),
+      includes: included.split("\n").map(s => s.trim()).filter(Boolean) };
+    if (!offer.title || !offer.destination) return setError("Add a title and destination.");
+    if (offer.endDate && offer.publishOn && offer.endDate < offer.publishOn) return setError("Choose a publication date before the offer ends.");
+    if (offer.active && status(offer) === "Draft") return setError("Rename the sample before publishing.");
+    setBusy(true);
+    try { await commit(offer); }
+    catch { setError("Couldn’t save the offer. Check permissions, fields and available storage."); setBusy(false); }
   }
 
-  return (
-    <div className="grid gap-8">
-      {/* Header and Logout */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Manage offers</h1>
-          <p className="mt-2 text-sm text-neutral-600">
-            Manage the prices, travel dates and photos shown on the public site.
-          </p>
-        </div>
-        <button
-          onClick={logout}
-          className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-neutral-50"
-        >
-          Logout
-        </button>
-      </div>
-
-      {error && <p role="alert" className="text-red-700">{error}</p>}
-      <fieldset disabled={busy} className="grid lg:grid-cols-2 gap-6">
-        {/* FORM */}
-        <form onSubmit={submit} className="rounded-2xl border bg-white p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">{isEditing ? "Edit offer" : "Add offer"}</h2>
-            {isEditing ? (
-              <button
-                type="button"
-                disabled={uploading} onClick={reset}
-                className="text-sm font-semibold text-neutral-600 hover:text-neutral-900"
-              >
-                Cancel
-              </button>
-            ) : null}
-          </div>
-
-          <div className="mt-5 grid gap-4">
-            {/* Title input */}
-            <div className="grid gap-2">
-              <label className="text-sm font-semibold" htmlFor="title">Title</label>
-              <input
-                className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                required id="title" value={form.title}
-                onChange={(e) => onChange("title", e.target.value)}
-                placeholder="e.g. Dubai • 5 Nights"
-              />
-            </div>
-
-            {/* Destination input */}
-            <div className="grid gap-2">
-              <label className="text-sm font-semibold" htmlFor="destination">Destination</label>
-              <input
-                className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                required id="destination" value={form.destination}
-                onChange={(e) => onChange("destination", e.target.value)}
-                placeholder="e.g. Dubai"
-              />
-            </div>
-
-            {/* Price, Currency, Category */}
-            <div className="grid sm:grid-cols-3 gap-4">
-              <div className="grid gap-2">
-                <label className="text-sm font-semibold" htmlFor="priceFrom">Price from</label>
-                <input
-                  className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                  required type="number" min="0" step="0.01" id="priceFrom" value={form.priceFrom}
-                  onChange={(e) => onChange("priceFrom", e.target.value)}
-                  placeholder="e.g. 399"
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <label className="text-sm font-semibold" htmlFor="currency">Currency</label>
-                <select
-                  className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                  id="currency" value={form.currency}
-                  onChange={(e) => onChange("currency", e.target.value as Currency)}
-                >
-                  <option value="EUR">EUR</option>
-                  <option value="CHF">CHF</option>
-                </select>
-              </div>
-
-              <div className="grid gap-2">
-                <label className="text-sm font-semibold" htmlFor="category">Category</label>
-                <select
-                  className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                  id="category" value={form.category}
-                  onChange={(e) => onChange("category", e.target.value as OfferCategory)}
-                >
-                  <option value="Holiday">Holiday</option>
-                  <option value="Flights">Flights</option>
-                  <option value="CityBreak">City Break</option>
-                  <option value="Summer">Summer</option>
-                  <option value="LastMinute">Last Minute</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-2 text-sm font-semibold">Start date
-                <input type="date" className="rounded-xl border border-neutral-200 px-3 py-2" value={form.startDate}
-                  onChange={e => onChange("startDate", e.target.value)} />
-              </label>
-              <label className="grid gap-2 text-sm font-semibold">End date
-                <input type="date" className="rounded-xl border border-neutral-200 px-3 py-2" min={form.startDate}
-                  value={form.endDate} onChange={e => onChange("endDate", e.target.value)} />
-              </label>
-            </div>
-
-            {/* Image Upload */}
-            <div className="grid gap-2">
-              <label className="text-sm font-semibold" htmlFor="offer-photo">Offer photo</label>
-              <input
-                id="offer-photo" type="file" disabled={uploading}
-                accept="image/*"
-                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-
-                  e.currentTarget.value = "";
-                  setError("");
-                  setUploading(true);
-
-                  try {
-                    const url = await uploadOfferImage(file); // upload to Supabase
-                    onChange("imageUrl", url); // save url in form
-                    setPreview(url);
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : "Image upload failed. Try another file.");
-                  } finally {
-                    setUploading(false);
-                  }
-                }}
-              />
-
-              {/* Preview image */}
-              {preview ? (
-                <img
-                  src={preview}
-                  alt="Preview"
-                  className="h-40 w-full rounded-2xl border object-cover"
-                />
-              ) : (
-                <div className="h-40 w-full rounded-2xl border bg-neutral-50 grid place-items-center text-sm text-neutral-500">
-                  No image yet
-                </div>
-              )}
-
-              <p className="text-xs text-neutral-500">
-                {uploading ? "Uploading..." : "After upload, image URL is saved automatically."}
-              </p>
-
-              {/* Optional manual URL */}
-              <label className="text-xs font-semibold text-neutral-600" htmlFor="imageUrl">
-                Image URL (optional)
-              </label>
-              <input
-                className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                id="imageUrl" value={form.imageUrl}
-                onChange={(e) => { onChange("imageUrl", e.target.value); setPreview(e.target.value); }}
-                placeholder="https://..."
-              />
-            </div>
-
-            {/* Active checkbox */}
-            <label className="flex items-center gap-3 text-sm font-semibold">
-              <input
-                type="checkbox"
-                checked={form.active}
-                onChange={(e) => onChange("active", e.target.checked)}
-                className="h-4 w-4 rounded border-neutral-300"
-              />
-              Active (show on website)
-            </label>
-
-            {/* Includes textarea */}
-            <div className="grid gap-2">
-              <label className="text-sm font-semibold" htmlFor="includes">Includes (comma separated)</label>
-              <textarea
-                className="w-full min-h-[90px] rounded-xl border border-neutral-200 px-3 py-2 text-sm"
-                id="includes" value={form.includes}
-                onChange={(e) => onChange("includes", e.target.value)}
-                placeholder="Hotel, Breakfast, Transfer"
-              />
-            </div>
-
-            {/* Submit button */}
-            <button
-              type="submit" disabled={uploading}
-              className="rounded-xl bg-red-600 px-4 py-3 text-white text-sm font-semibold hover:bg-red-700"
-            >
-              {isEditing ? "Update offer" : "Add offer"}
-            </button>
-          </div>
-        </form>
-
-        {/* LIST OF OFFERS */}
-        <div className="rounded-2xl border bg-white p-6">
-          <h2 className="font-semibold">Offers</h2>
-
-          {loading ? (
-            <p className="mt-4 text-sm text-neutral-600">Loading...</p>
-          ) : (
-            <div className="mt-4 grid gap-3">
-              {items.map((o) => (
-                <div
-                  key={o.id}
-                  className="rounded-xl border p-4 flex flex-wrap items-start justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold truncate">{o.title}</p>
-                    <p className="text-sm text-neutral-600 mt-1">
-                      {o.destination} • {o.category} • from{" "}
-                      <span className="font-semibold">
-                        {o.priceFrom} {o.currency}
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-neutral-50"
-                      disabled={uploading} onClick={() => startEdit(o)}
-                      type="button"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
-                      disabled={uploading} onClick={() => remove(o.id)}
-                      type="button"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {items.length === 0 ? (
-                <p className="text-sm text-neutral-600">No offers yet.</p>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </fieldset>
+  return <form className="edit-offer" onSubmit={submit}>
+    <button type="button" className="subtle" onClick={close}><ArrowLeft size={16} />All offers</button>
+    <div className="between"><h1>{initial.id ? "Edit offer" : "New offer"}</h1>
+      <div className="desk-actions"><button type="button" className="secondary" onClick={close}>Cancel</button>
+        <button className="btn" disabled={busy}>{busy ? "Working…" : "Save offer"}</button></div>
     </div>
-  );
+    <div className="edit-columns">
+      <section className="desk-card desk-form">
+        <h2>Trip details</h2>
+        {!initial.id && <label>Start with a resort idea
+          <select defaultValue="" onChange={e => template(e.target.value)}>
+            <option value="">Custom offer</option>
+            {content.resorts.map(r => <option value={r.id} key={r.id}>{r.hotel}</option>)}
+          </select>
+        </label>}
+        <label>Offer title<input value={o.title} maxLength={90} required onChange={e => patch({ title: e.target.value })} placeholder="Seven nights on the Turkish Riviera" /></label>
+        <div className="pair">
+          <label>Destination<input required value={o.destination} maxLength={65} onChange={e => patch({ destination: e.target.value })} placeholder="Antalya, Türkiye" /></label>
+          <label>Category<select value={o.category} onChange={e => patch({ category: e.target.value as OfferCategory })}>
+            {categories.map(cat => <option key={cat} value={cat}>{cat.replace(/([a-z])([A-Z])/g, "$1 $2")}</option>)}</select></label>
+          <label>Price from<input type="number" min="0.01" step="0.01" max="9999999" required value={o.priceFrom || ""} onChange={e => patch({ priceFrom: Number(e.target.value) })} /></label>
+          <label>Currency<select value={o.currency} onChange={e => patch({ currency: e.target.value as Offer["currency"] })}><option>EUR</option><option>CHF</option></select></label>
+          <label>Start date<input type="date" value={o.startDate || ""} onChange={e => patch({ startDate: e.target.value })} /></label>
+          <label>End date<input type="date" min={o.startDate || ""} value={o.endDate || ""} onChange={e => patch({ endDate: e.target.value })} /></label>
+        </div>
+        <label>Included services · one per line<textarea value={included} rows={4} maxLength={800} placeholder="Return flights, airport transfers…" onChange={e => setIncluded(e.target.value)} /></label>
+        <h2>Offer photo</h2>
+        <div className="photo-picker">
+          {gallery.map(id => <button type="button" aria-label={"Choose " + id} key={id} aria-pressed={o.imageUrl === photo(id)} onClick={() => patch({ imageUrl: photo(id) })}>
+            <img alt="" src={photo(id)} /></button>)}
+        </div>
+        <label className="upload"><span><ImagePlus size={17} />Upload a public photo · 2 MB max</span>
+          <input type="file" accept="image/png,image/webp,image/jpeg" disabled={busy} onChange={e => { if (e.target.files?.[0]) void upload(e.target.files[0]); }} /></label>
+      </section>
+      <aside>
+        <section className="desk-card desk-form">
+          <div className="between"><h2>Visibility</h2><span className={"state " + status(o)}>{status(o)}</span></div>
+          <label className="tick"><input type="checkbox" checked={o.active} onChange={e => patch({ active: e.target.checked })} />Publish on website</label>
+          <label>Publish on<input type="date" value={o.publishOn || ""} onChange={e => patch({ publishOn: e.target.value })} /></label>
+          <small>Leave blank to publish immediately. Offers expire after the end date in Gostivar.</small>
+          <label className="tick"><input type="checkbox" checked={!!o.featured} onChange={e => patch({ featured: e.target.checked })} />Feature on homepage</label>
+        </section>
+        <article className="offer">
+          <img src={o.imageUrl || photo("flight")} alt="" />
+          <div><span className="kicker">{o.category}</span><h3>{o.title || "Your offer"}</h3><p>{o.destination || "Destination"}</p>
+            <p>{included.split("\n").filter(Boolean).join(" · ")}</p><b>From {o.priceFrom} {o.currency}</b>
+          </div>
+        </article>
+        {error && <p role="alert">{error}</p>}
+        <button className="btn" disabled={busy}>{busy ? "Working…" : "Save changes"}</button>
+      </aside>
+    </div>
+  </form>;
+}
+
+export default function AdminOffers({ offers, reload, create }: { offers: Offer[]; reload: () => Promise<void>; create: boolean }) {
+  const [editing, edit] = useState<Offer | null>(create ? empty : null);
+  const [filter, setFilter] = useState("All");
+  const [query, search] = useState("");
+  const [sort, setSort] = useState("Newest");
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState(false);
+  const visible = offers.filter(o => (filter === "All" || filter === status(o)) &&
+    [o.title, o.destination, o.category].join(" ").toLowerCase().includes(query.toLowerCase()));
+  if (sort === "Destination") visible.sort((a, b) => a.destination.localeCompare(b.destination));
+  if (sort === "Ending soon") visible.sort((a, b) => (a.endDate || "9999").localeCompare(b.endDate || "9999"));
+  function open(item: Offer | null) {
+    edit(item);
+    window.scrollTo(0, 0);
+  }
+  async function change(action: () => Promise<void>, message: string) {
+    setBusy(true);
+    try { await action(); await reload(); setFeedback(message); }
+    catch { setFeedback("Cannot update this offer. Check your access and try again."); }
+    finally { setBusy(false); }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(offers, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "swiss-travel-offers.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  if (editing) return <Editor initial={editing} close={() => open(null)} commit={async offer => {
+    await offersApi.save(offer);
+    await reload();
+    setFilter("All");
+    search("");
+    open(null);
+    setFeedback("Offer saved · " + status(offer));
+  }} />;
+  return <>
+    <div className="between">
+      <h1>Travel offers</h1>
+      <div className="desk-actions"><button className="secondary" onClick={download} disabled={!offers.length}><Download size={16} />Export</button>
+        <button className="btn" onClick={() => open(empty)}><Plus size={18} />New offer</button></div>
+    </div>
+    <div className="desk-filters">{["All", "Live", "Draft", "Scheduled", "Expired"].map(f =>
+      <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>{f} <b>{f === "All" ? offers.length : offers.filter(o => status(o) === f).length}</b></button>)}</div>
+    <section className="desk-card">
+      <div className="between"><label className="search-box"><Search size={18} /><input type="search" aria-label="Search offers" placeholder="Search title or destination" value={query} onChange={e => search(e.target.value)} /></label>
+        <select aria-label="Sort offers" value={sort} onChange={e => setSort(e.target.value)}><option>Newest</option><option>Destination</option><option>Ending soon</option></select></div>
+      {feedback && <p role="status">{feedback}</p>}
+      {visible.map(o => <div className="deal-row" key={o.id}>
+        <img src={o.imageUrl || photo("flight")} alt="" />
+        <div><button onClick={() => open(o)}>{o.title}</button><small>{o.destination} · {o.category}</small></div>
+        <div><b>{o.priceFrom} {o.currency}</b><small>{o.endDate ? "Ends " + displayDate(o.endDate, true) : "No end date"}</small></div>
+        <span className={"state " + status(o)}>{status(o)}</span>
+        <div className="row-buttons">
+          <button title="Edit" onClick={() => open(o)}><Pencil /></button>
+          <button title="Duplicate" onClick={() => open({ ...o, id: "", active: false, featured: false, title: (o.title + " (copy)").slice(0, 90) })}><Copy /></button>
+          <button title={o.featured ? "Unfeature" : "Feature"} disabled={busy} onClick={() => change(() => offersApi.save({ ...o, featured: !o.featured }), "Homepage preference updated.")}>
+            <Star fill={o.featured ? "currentColor" : "none"} /></button>
+          <button title={o.active ? "Unpublish" : "Publish"} disabled={busy} onClick={() => {
+            if (!o.active && ["Expired", "Draft"].includes(status({ ...o, active: true }))) return open(o);
+            void change(() => offersApi.save({ ...o, active: !o.active }), "Visibility updated.");
+          }}>{o.active ? <EyeOff /> : <Eye />}</button>
+          <button title="Delete" disabled={busy} onClick={() => { if (confirm("Permanently delete “" + o.title + "”?")) void change(() => offersApi.remove(o.id), "Offer deleted."); }}><Trash2 /></button>
+        </div>
+      </div>)}
+      {!visible.length && <div className="desk-empty"><h3>{offers.length ? "No matching offers" : "Create your first offer"}</h3>
+        <p>{offers.length ? "Try another search or status." : "Start with a resort idea or create a package from scratch."}</p>
+        {!offers.length && <button className="btn" onClick={() => open(empty)}>Create offer</button>}</div>}
+    </section>
+  </>;
 }

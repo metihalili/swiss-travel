@@ -5,7 +5,9 @@ import OffersGrid from "../components/offers/OffersGrid";
 import Callout from "../components/trips/Callout";
 import TripDialog from "../components/trips/TripDialog";
 import { useOffers } from "../features/offers/useOffers";
-import { destinations, photo } from "../features/trips/destinations";
+import { useAgency } from "../features/agency/context";
+import Resorts from "../components/Resorts";
+import { photo } from "../features/trips/destinations";
 import { nights, styleNames } from "../features/trips/itineraries";
 import { useTravel } from "../features/trips/trip";
 
@@ -18,6 +20,7 @@ const alternate: Record<string, string> = {
 };
 
 function Spotlight() {
+  const { content: { guides: destinations } } = useAgency();
   const { inquire } = useTravel();
   const [index, setIndex] = useState(0);
   const { id, image } = featured[index];
@@ -40,6 +43,7 @@ function Spotlight() {
 }
 
 export default function Offers() {
+  const { content: { guides: destinations } } = useAgency();
   const { inquire, saved, toggle } = useTravel();
   const { offers, state } = useOffers();
   const [params, setParams] = useSearchParams();
@@ -64,6 +68,7 @@ export default function Offers() {
         <h2>Current offers</h2>
         <OffersGrid offers={offers} />
       </section>}
+      <Resorts />
       <section className="suggestions-section">
         <span className="eyebrow">Tailor-made trips</span>
         <h2>Holidays by request</h2>

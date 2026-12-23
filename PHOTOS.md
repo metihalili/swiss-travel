@@ -23,3 +23,5 @@ Photography from [Unsplash](https://unsplash.com/license).
 - [lagoon](https://unsplash.com/photos/tropical-island-resort-in-the-maldives-jzsQADYUNck) by [Nabit Photos](https://unsplash.com/@nabit_photos)
 - [riviera](https://unsplash.com/photos/a-boat-with-a-lot-of-people-on-it-in-the-water-1j0SXczNvr0) by [Sara Calado](https://unsplash.com/@scalado)
 - [paris-wide](https://unsplash.com/photos/eiffel-tower-paris-france-nnzkZNYWHaU) by [Chris Karidis](https://unsplash.com/@chriskaridis)
+- [bodrum](https://unsplash.com/photos/body-of-water-near-mountain-during-daytime-GKXk4dxioCY) by [Mert Kahveci](https://unsplash.com/@mertkahveci)
+- [hurghada](https://unsplash.com/photos/a-birds-eye-view-of-a-resort-on-the-water-4wB6TZFvMHQ) by [Bahaa Mourad](https://unsplash.com/@boshy911)

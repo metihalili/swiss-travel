@@ -7,6 +7,7 @@ import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./styles/index.css";
 import "./styles/pages.css";
 import "./styles/planner.css";
+import "./styles/agency.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

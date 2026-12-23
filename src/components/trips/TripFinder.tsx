@@ -3,12 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronDown, Compass, MapPin, Minus, Plus, Search as SearchIcon, UsersRound } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
-import { destinations, matchesPlace, photo } from "../../features/trips/destinations";
+import { useAgency } from "../../features/agency/context";
+import { matchesPlace, photo } from "../../features/trips/destinations";
 import { dateKey, displayDate, party, readSearch, type Search } from "../../features/trips/trip";
 
 type Panel = "where" | "dates" | "travelers";
 
 export default function TripFinder({ initial = readSearch() }: { initial?: Search }) {
+  const { content: { guides: destinations } } = useAgency();
   const navigate = useNavigate();
   const [trip, setTrip] = useState(initial);
   const [panel, open] = useState<Panel | null>(null);

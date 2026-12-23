@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { ArrowRight, Columns2, X } from "lucide-react";
-import { destinations, photo, type Destination } from "../../features/trips/destinations";
+import { useAgency } from "../../features/agency/context";
+import { photo, type Destination } from "../../features/trips/destinations";
 import { styleNames } from "../../features/trips/itineraries";
 import { useTravel, type Search } from "../../features/trips/trip";
 
 export default function Compare({ search, places }: { search: Search; places: Destination[] }) {
+  const { content: { guides: destinations } } = useAgency();
   const { saved, inquire } = useTravel();
-  const order = [...new Set([...saved, ...places.map(p => p.id), ...destinations.map(p => p.id)])];
+  const order = [...new Set([...saved.filter(id => destinations.some(p => p.id === id)), ...places.map(p => p.id), ...destinations.map(p => p.id)])];
   const [pair, setPair] = useState(order.slice(0, 2));
   const [open, setOpen] = useState(false);
 

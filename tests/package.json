@@ -1,0 +1,10 @@
+{
+  "name": "swiss-travel-permission-tests",
+  "private": true,
+  "scripts": {
+    "test": "node permissions.cjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}

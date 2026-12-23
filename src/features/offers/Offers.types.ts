@@ -22,6 +22,8 @@ export type Offer = {
   endDate?: string;
 
   active: boolean;
+  publishOn?: string;
+  featured?: boolean;
   includes?: string[];
   createdAt: string;
 };

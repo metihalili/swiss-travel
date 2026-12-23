@@ -1,74 +1,22 @@
-# React + TypeScript + Vite
+# Swiss Travel · Gostivar
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Travel agency website built with React, TypeScript, Vite and Supabase. Visitors can browse destinations, request trip quotes or vehicle services, and contact the office. Signed-in customers can save trips and use the website inbox.
 
-Currently, two official plugins are available:
+## Run the site
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Use a recent Node.js version compatible with Vite 7. Install with `npm ci`, then run `npm run dev -- --host 127.0.0.1`. The Supabase client reads `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_ANON_KEY`. Never place a server secret in a Vite variable.
 
-## React Compiler
+- `/`, `/destinations`, `/offers` and `/services` are the four public pages.
+- `/account` opens messages and favorites.
+- `/admin` opens the staff dashboard. Follow the [setup guide](ADMIN.md) before enabling hosted accounts.
+- `npm run lint` checks the code. `npm run build` runs TypeScript checks and generates the production site in `dist`. The host must return the app for direct visits to client-side routes.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Local development offers a browser-only workspace for testing, with a switch between staff and traveler views. The production build has no local workspace. See [photography credits](PHOTOS.md).
 
-## Expanding the ESLint configuration
+## Agency information
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The [agency profile](https://www.instagram.com/swisstravel23/) matches the two contact numbers and lists flights, holidays, registration and insurance. The [Antalya](https://www.instagram.com/p/DKEZddYNaJV/), [Bodrum](https://www.instagram.com/p/DJHyWk6taXN/) and [Hurghada](https://www.instagram.com/p/DJKVkndNTLS/) posts inspired the resort ideas. Their previous prices and dates are excluded. The photos illustrate the destinations. Confirm current prices, the WhatsApp destination, address and office hours before publication.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Database permission tests
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-# swiss-travel
+Run `npm ci --prefix tests` and `npm test --prefix tests` to check the setup script in a disposable PostgreSQL database with simulated Auth and Storage tables. These checks have no connection to hosted customer data. Verify the project-specific email provider and Storage bucket separately.

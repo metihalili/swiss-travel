@@ -6,7 +6,8 @@ import DestinationGrid from "../components/trips/DestinationGrid";
 import Compare from "../components/trips/Compare";
 import Callout from "../components/trips/Callout";
 import OffersGrid from "../components/offers/OffersGrid";
-import { destinations, matchesPlace } from "../features/trips/destinations";
+import { useAgency } from "../features/agency/context";
+import { matchesPlace } from "../features/trips/destinations";
 import { readSearch, useTravel } from "../features/trips/trip";
 import { useOffers } from "../features/offers/useOffers";
 
@@ -16,6 +17,7 @@ export default function Destinations() {
 }
 
 function Results({ params }: { params: URLSearchParams }) {
+  const { content: { guides: destinations } } = useAgency();
   const { saved, inquire } = useTravel();
   const { offers } = useOffers();
   const search = readSearch(params);
@@ -55,7 +57,7 @@ function Results({ params }: { params: URLSearchParams }) {
         <div className="filters">
           {["All", "Beach", "City", "Nature", "Saved"].map(f => (
             <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>
-              {f === "Saved" ? <><Heart size={16} /> Saved ({saved.length})</> : f}
+              {f === "Saved" ? <><Heart size={16} /> Saved ({destinations.filter(p => saved.includes(p.id)).length})</> : f}
             </button>
           ))}
         </div>
@@ -65,7 +67,7 @@ function Results({ params }: { params: URLSearchParams }) {
         <div className="empty">
           <SearchX size={30} />
           <h3>{filter === "Saved" ? "No saved trips here yet" : "No matching guides"}</h3>
-          {filter === "Saved" && <p>Tap the heart on a destination to save it on this device.</p>}
+          {filter === "Saved" && <p>Sign in and tap the heart on a destination to save it to your account.</p>}
           {matches.length ? <button className="text-link" onClick={() => setFilter("All")}>Show all trip ideas</button>
             : <button className="btn" onClick={() => inquire({ search })}>Request a custom quote</button>}
         </div>}

@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { TravelContext, type Inquiry } from "../../features/trips/trip";
-import { destinations } from "../../features/trips/destinations";
+import { useAgency } from "../../features/agency/context";
+import { enterPreview, preview } from "../../features/auth/auth.store";
+import HelpDesk from "../HelpDesk";
 import TripDialog from "../trips/TripDialog";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 
-const key = "swiss-travel-favorites";
 const titles: Record<string, string> = {
+  "/account": "My account",
   "/": "Holiday packages, flights & hotels",
   "/destinations": "Destinations",
   "/offers": "Travel offers",
@@ -21,16 +23,14 @@ const descriptions: Record<string, string> = {
   "/services": "Plan a holiday, request flight or hotel options, or get help with an existing booking from the Swiss Travel team.",
 };
 
-function readSaved() {
-  try {
-    const ids = JSON.parse(localStorage.getItem(key) || "[]");
-    if (Array.isArray(ids)) return destinations.map(p => p.id).filter(id => ids.includes(id));
-  } catch { /* Storage can be disabled. */ }
-  return [];
+export default function Layout() {
+  const { pathname, search } = useLocation();
+  return <Page key={pathname + (pathname === "/account" ? search : "")} />;
 }
 
-export default function Layout() {
-  const [saved, setSaved] = useState<string[]>(readSaved);
+function Page() {
+  const { saved, toggle } = useAgency();
+
   const [dialog, setDialog] = useState<Inquiry | "contact" | null>(null);
   const { hash, pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -49,18 +49,15 @@ export default function Layout() {
     else window.scrollTo(0, 0);
   }, [page, hash, search, navigate]);
 
-  function toggle(id: string) {
-    const next = saved.includes(id) ? saved.filter(item => item !== id) : [...saved, id];
-    setSaved(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep in memory. */ }
-  }
-
   return (
     <TravelContext.Provider value={{ saved, toggle, inquire: setDialog, contact: () => setDialog("contact") }}>
       <a className="skip" href="#main">Skip to content</a>
+      {preview && <div className="preview-line">Local preview · Changes stay in this browser
+        <button onClick={() => enterPreview(preview !== "staff")}>{preview === "staff" ? "Switch to traveler" : "Open dashboard"}</button></div>}
       <Navbar key={pathname + hash + search} />
       <main id="main"><Outlet /></main>
       <Footer />
+      {page !== "/account" && <HelpDesk />}
       {dialog && <TripDialog request={dialog} close={() => setDialog(null)} />}
     </TravelContext.Provider>
   );

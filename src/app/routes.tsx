@@ -10,7 +10,8 @@ import AdminLayout from "../pages/admin/AdminLayout";
 import ProtectedRoute from "../features/auth/ProtectedRoute";
 
 const AdminLogin = lazy(() => import("../pages/admin/AdminLogin"));
-const AdminOffers = lazy(() => import("../pages/admin/AdminOffers"));
+const Account = lazy(() => import("../pages/Account"));
+const Dashboard = lazy(() => import("../pages/admin/Dashboard"));
 
 const AppRoutes = (
   <>
@@ -19,13 +20,14 @@ const AppRoutes = (
       <Route path="destinations" element={<Destinations />} />
       <Route path="offers" element={<Offers />} />
       <Route path="services" element={<Services />} />
+      <Route path="account" element={<Suspense fallback={<p role="status">Loading…</p>}><Account /></Suspense>} />
       <Route path="testimonials" element={<Navigate to="/services#reviews" replace />} />
       <Route path="*" element={<NotFound />} />
     </Route>
     <Route path="/admin" element={<Suspense fallback={<p role="status">Loading…</p>}><AdminLayout /></Suspense>}>
-      <Route index element={<Navigate to="offers" replace />} />
+      <Route index element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="login" element={<AdminLogin />} />
-      <Route path="offers" element={<ProtectedRoute><AdminOffers /></ProtectedRoute>} />
+      <Route path=":section" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
     </Route>
   </>
 );

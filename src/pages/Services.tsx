@@ -1,25 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BedDouble, Check, Headphones, MapPin, MessageCircle, Palmtree, Phone, PlaneTakeoff, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, MapPin, MessageCircle, Phone, Plus } from "lucide-react";
 import Reviews from "../components/trips/Reviews";
-import { call, dateKey, displayDate, party, phones, whatsapp } from "../features/trips/trip";
+import { useAgency } from "../features/agency/context";
+import { serviceIcons } from "../features/agency/content";
+import { call, dateKey, displayDate, party } from "../features/trips/trip";
 import { destinations } from "../features/trips/destinations";
 
-const services = [
-  { id: "holiday", label: "Holiday package", icon: Palmtree, description: "Bring flights, accommodation and transfers together in one request." },
-  { id: "flight", label: "Flights", icon: PlaneTakeoff, description: "Compare fares and routes for a one-way or return journey." },
-  { id: "hotel", label: "Hotel stay", icon: BedDouble, description: "Find a hotel to match your location, meal plan and room preferences." },
-  { id: "help", label: "Travel assistance", icon: Headphones, description: "Ask about a booking, a change of dates or the documents for a trip." },
-];
-
-const questions = [
-  ["What happens after I send a request?", "Our team checks the available options and replies on WhatsApp. Review the dates, total price and what’s included with your agent before confirming a booking."],
-  ["Can I ask for a quote without fixed dates?", "Yes. Leave the date fields blank and tell us which month or weeks work for you. For a flexible flight search, include any airports you’re happy to use."],
-  ["Can you help with an existing booking?", "Choose Travel assistance in the planner and describe the change you need. Keep passport numbers, payment details and other sensitive information out of the request."],
-  ["Can I customize one of the itineraries?", "Yes. The day plans are suggestions. Tell us which stops you want to keep, how long you’d like to stay and which activities matter most to you."],
-];
-
 function Planner({ initial }: { initial: string | null }) {
+  const { phones, whatsapp, content, ask } = useAgency();
+  const services = content.services.filter(s => s.enabled).map(s => ({ ...s, icon: serviceIcons[s.id] }));
   const [type, choose] = useState(services.find(s => s.id === initial) || services[0]);
   const [step, setStep] = useState(initial === type.id ? 1 : 0);
   const [origin, setOrigin] = useState("");
@@ -32,14 +22,17 @@ function Planner({ initial }: { initial: string | null }) {
   const [notes, setNotes] = useState("");
   const [budget, setBudget] = useState("");
   const flight = type.id === "flight";
-  const help = type.id === "help";
+  const motor = type.id === "registration" || type.id === "insurance";
+  const help = type.id === "help" || motor;
+  const [vehicle, setVehicle] = useState("");
+  const [renewal, setRenewal] = useState("Renewal");
   const hotel = type.id === "hotel";
   const oneWay = flight && single;
   const today = dateKey(new Date());
   const rows = [
     ["Service", type.label + (flight ? oneWay ? " · One way" : " · Return" : "")],
     ...(!help && !hotel && origin.trim() ? [["Leaving from", origin.trim()]] : []),
-    ...(where.trim() ? [["Destination", where.trim()]] : []),
+    ...(motor ? [["Request", renewal], ["Vehicle", vehicle.trim() || "To discuss"]] : where.trim() ? [["Destination", where.trim()]] : []),
     ...(!help ? [
       ["Dates", (start ? displayDate(start, true) : "Flexible") + (!oneWay && end ? " – " + displayDate(end, true) : "")],
       ["Travelers", party(adults, kids)],
@@ -98,11 +91,17 @@ function Planner({ initial }: { initial: string | null }) {
           <input placeholder="City or airport" maxLength={80} value={origin} onChange={e => setOrigin(e.target.value)}
             required={flight} pattern={flight ? ".*\\S.*" : undefined} />
         </label>}
-        <label className={help || hotel ? "span-all" : ""}>Destination{help && " (optional)"}
+        {motor ? <>
+          <label className="span-all">Request type<select value={renewal} onChange={e => setRenewal(e.target.value)}>
+            <option>Renewal</option><option>First application</option><option>General question</option>
+          </select></label>
+          <label className="span-all">Make, model and year (optional)<input placeholder="e.g. Volkswagen Golf, 2020" maxLength={80} value={vehicle} onChange={e => setVehicle(e.target.value)} /></label>
+          <p className="span-all review-note">Please leave out number plates, ID numbers and policy numbers. Our office can explain which documents to bring.</p>
+        </> : <label className={help || hotel ? "span-all" : ""}>Destination{help && " (optional)"}
           <input placeholder="City or country" list="places" value={where} maxLength={80} required={!help}
             pattern={help ? undefined : ".*\\S.*"} onChange={e => setWhere(e.target.value)} />
           <datalist id="places">{destinations.map(p => <option key={p.id} value={p.name} />)}</datalist>
-        </label>
+        </label>}
         {!help && <>
           <label className={oneWay ? "span-all" : ""}>{hotel ? "Check-in" : "Departure"}
             <input type="date" value={start} min={today} onChange={e => {
@@ -133,7 +132,10 @@ function Planner({ initial }: { initial: string | null }) {
       {step === 2 && <>
         <dl className="summary">{rows.map(([name, value]) =>
           <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-        <p className="review-note">Your request will open as a WhatsApp draft. Send it when you’re ready. Our team will confirm prices and availability.</p>
+        <p className="review-note">Review your request, then choose a private website message or a WhatsApp draft.</p>
+        <button className="secondary planner-message" type="button" onClick={() => ask(type.label + (!motor && where ? " · " + where : ""), message)}>
+          <MessageCircle size={17} />Message on website
+        </button>
       </>}
       <div className="planner-buttons">
         {step > 0 && <button className="back" type="button" onClick={() => go(step - 1)}><ArrowLeft size={16} />Back</button>}
@@ -148,29 +150,33 @@ function Planner({ initial }: { initial: string | null }) {
 
 export default function Services() {
   const [params] = useSearchParams();
+  const { content, social } = useAgency();
+  const { questions } = content;
   return <>
     <section className="planner-section">
       <div className="wrap">
-        <Planner key={params.toString()} initial={params.get("type")} />
+        <Planner key={params.toString() + JSON.stringify(content.services)} initial={params.get("type")} />
       </div>
     </section>
-    <section className="wrap section questions">
+    {!!questions.length && <section className="wrap section questions">
       <div>
         <span className="eyebrow">Before you book</span>
         <h2>Common questions</h2>
-        <p><MapPin size={17} /> Gostivar, North Macedonia</p>
+        <p><MapPin size={17} /> {content.address}</p>
+        {content.hours && <p>{content.hours}</p>}
+        <a href={social} className="text-link" target="_blank" rel="noreferrer">@{content.instagram}</a>
       </div>
       <div>
-        {questions.map(([q, a]) => <details key={q}>
+        {questions.map(([q, a], i) => <details key={i}>
           <summary>{q}<Plus size={21} /></summary>
           <p>{a}</p>
         </details>)}
       </div>
-    </section>
-    <section className="wrap section featured" id="reviews">
+    </section>}
+    {!!content.reviews.length && <section className="wrap section featured" id="reviews">
       <span className="eyebrow">Traveler reviews</span>
       <h2>In their words</h2>
       <Reviews />
-    </section>
+    </section>}
   </>;
 }

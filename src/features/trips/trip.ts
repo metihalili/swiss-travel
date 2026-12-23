@@ -2,9 +2,7 @@ import { createContext, useContext } from "react";
 import type { Offer } from "../offers/Offers.types";
 import type { Destination } from "./destinations";
 
-export const phones = ["+389 70 341 344", "+389 42 313 133"];
 export const call = (phone: string) => "tel:" + phone.replaceAll(" ", "");
-export const whatsapp = (text: string) => "https://wa.me/38975216775?text=" + encodeURIComponent(text);
 
 export type Search = {
   where: string;

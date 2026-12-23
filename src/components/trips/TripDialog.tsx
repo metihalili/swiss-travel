@@ -2,13 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, MapPin, MessageCircle, Phone, X } from "lucide-react";
 import Itinerary from "./Itinerary";
 import { photo } from "../../features/trips/destinations";
-import { call, dateKey, displayDate, party, phones, readSearch, whatsapp, type Inquiry } from "../../features/trips/trip";
+import { useAgency } from "../../features/agency/context";
+import { call, dateKey, displayDate, party, readSearch, type Inquiry } from "../../features/trips/trip";
 
 function Contact() {
+  const { phones, whatsapp, content, ask, social } = useAgency();
   return <div className="dialog-body contact-details">
     <span className="eyebrow">Swiss Travel</span>
     <h2 id="dialog-title">Talk to our team</h2>
-    <p><MapPin size={18} /> Gostivar, North Macedonia</p>
+    <p><MapPin size={18} /> {content.address}</p>
+    {content.hours && <p>{content.hours}</p>}
+    <button className="secondary" onClick={() => ask()}><MessageCircle size={17} />Message our team here</button>
+    <a className="subtle" href={social} target="_blank" rel="noreferrer">@{content.instagram} <ArrowUpRight size={15} /></a>
     {phones.map(number => <a className="call" key={number} href={call(number)}>
       <Phone size={19} /> {number} <ArrowUpRight size={18} />
     </a>)}
@@ -20,6 +25,7 @@ function Contact() {
 }
 
 function Quote({ place, offer, service, search = readSearch() }: Inquiry) {
+  const { ask, whatsapp } = useAgency();
   const today = dateKey(new Date());
   const [from, setFrom] = useState(search.from || (offer?.startDate && offer.startDate >= today ? offer.startDate : ""));
   const [to, setTo] = useState(search.to || offer?.endDate || "");
@@ -71,6 +77,9 @@ function Quote({ place, offer, service, search = readSearch() }: Inquiry) {
           <textarea rows={2} maxLength={650} value={details} onChange={e => setDetails(e.target.value)}
             placeholder="Departure airport, budget, preferred hotel…" />
         </label>
+        <button type="button" className="secondary" onClick={e => {
+          if (e.currentTarget.form?.reportValidity()) ask(offer?.title || place?.name || service || where || "Custom trip", message);
+        }}>Send a website inquiry</button>
         <button type="submit" className="btn"><MessageCircle size={19} /> Continue to WhatsApp</button>
         <small>Review your message in WhatsApp before sending. Our team will confirm prices and availability.</small>
       </form>
