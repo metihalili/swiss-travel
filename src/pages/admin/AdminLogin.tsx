@@ -14,7 +14,8 @@ export default function AdminLogin() {
   // nextPath determines where to redirect after login
   const nextPath = useMemo(() => {
     const sp = new URLSearchParams(loc.search);
-    return sp.get("next") ?? "/admin/offers"; // default redirect
+    const next = sp.get("next");
+    return next?.startsWith("/admin/offers?") ? next : "/admin/offers";
   }, [loc.search]);
 
   // state to store password input value
@@ -42,7 +43,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid max-w-md gap-6 py-10">
       <div>
         <h1 className="text-2xl font-bold">Admin login</h1>
       </div>
@@ -52,10 +53,10 @@ export default function AdminLogin() {
         onSubmit={onSubmit}
         className="max-w-md rounded-2xl border bg-white p-6"
       >
-        <label className="text-sm font-semibold">Password</label>
+        <label htmlFor="password" className="text-sm font-semibold">Password</label>
 
         <div className="mt-2">
-          <Input
+          <Input id="password" autoComplete="current-password" required
             value={password}
             onChange={(e) => setPassword(e.target.value)} // update state
             placeholder="Enter admin password"

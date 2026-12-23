@@ -1,36 +1,41 @@
-import Container from "./Container";
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Menu, MessageCircle, Phone, X } from "lucide-react";
+import { call, phones, useTravel } from "../../features/trips/trip";
+import Brand from "./Brand";
+
+const links = [
+  ["/", "Home"], ["/destinations", "Destinations"], ["/offers", "Offers"],
+  ["/#services", "Services"], ["/testimonials", "Reviews"],
+];
 
 export default function Navbar() {
+  const [open, setOpen] = useState(false);
+  const { pathname, hash } = useLocation();
+  const { contact } = useTravel();
   return (
-    <header className="border-b bg-white">
-      <Container>
-        <div className="py-4 flex items-center justify-between">
-          <a href="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <img
-              src="/logo.jpg"
-              alt="Swiss Travel Logo"
-              className="h-8 w-auto"
-            />
-            <span>Swiss Travel</span>
-          </a>
-
-
-          <nav className="flex items-center gap-4 text-sm">
-            <a className="font-semibold hover:underline" href="/offers">
-              Offers
-            </a>
-          
-            <a
-              className="font-semibold rounded-xl bg-red-600 px-3 py-2 text-white hover:bg-red-700"
-              href="https://wa.me/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              WhatsApp
-            </a>
-          </nav>
+    <header className="site-header" onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
+      <div className="wrap nav-row">
+        <Brand />
+        <nav id="menu" aria-label="Main" className={open ? "main-nav open" : "main-nav"}>
+          {links.map(([url, label]) => (
+            <Link key={url} to={url} aria-current={pathname + hash === url ? "page" : undefined}
+              onClick={() => setOpen(false)}>{label}</Link>
+          ))}
+          <a className="menu-phone" href={call(phones[0])}><Phone size={17} />{phones[0]}</a>
+        </nav>
+        <div className="nav-actions">
+          <a className="nav-phone" href={call(phones[0])}><Phone size={17} />{phones[0]}</a>
+          <button className="btn contact-button" onClick={() => { setOpen(false); contact(); }}>
+            <MessageCircle size={18} /> Contact us
+          </button>
+          <button className="menu-toggle" onClick={() => setOpen(!open)} aria-controls="menu"
+            aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
-      </Container>
+      </div>
+      {open && <button className="menu-shade" aria-label="Dismiss menu" tabIndex={-1} onClick={() => setOpen(false)} />}
     </header>
   );
 }

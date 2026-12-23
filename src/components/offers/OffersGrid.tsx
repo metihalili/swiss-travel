@@ -1,56 +1,21 @@
-import { useEffect, useState } from "react";
-import OfferCard from "./OfferCard";
-import { offersApi } from "../../features/offers/offers.api";
+import { useState } from "react";
 import type { Offer } from "../../features/offers/Offers.types";
+import type { Search } from "../../features/trips/trip";
+import OfferCard from "./OfferCard";
 
-export default function OffersGrid({ limit }: { limit?: number }) {
-  const [offers, setOffers] = useState<Offer[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function OffersGrid({ offers, search }: { offers: Offer[]; search?: Search }) {
+  const [filter, setFilter] = useState("All");
+  const categories = Array.from(new Set(offers.map(o => o.category)));
+  const visible = filter === "All" ? offers : offers.filter(o => o.category === filter);
 
-  useEffect(() => {
-    async function loadOffers() {
-      try {
-        const all = await offersApi.list();
-        const active = all.filter((o) => o.active);
-
-        setOffers(
-          typeof limit === "number" ? active.slice(0, limit) : active
-        );
-      } catch (err) {
-        console.error("Failed to load offers", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadOffers();
-  }, [limit]);
-
-  if (loading) {
-    return (
-      <div className="rounded-2xl border bg-white p-6 text-sm text-neutral-600">
-        Loading offers...
-      </div>
-    );
-  }
-
-  if (offers.length === 0) {
-    return (
-      <div className="rounded-2xl border bg-white p-6 text-sm text-neutral-600">
-        No active offers yet. Go to{" "}
-        <a className="font-semibold underline" href="/admin/login">
-          Admin
-        </a>{" "}
-        and add offers.
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      {offers.map((o) => (
-        <OfferCard key={o.id} offer={o} />
-      ))}
+  return <>
+    {categories.length > 1 && <div className="filters">
+      {["All", ...categories].map(cat => <button key={cat} aria-pressed={cat === filter} onClick={() => setFilter(cat)}>
+        {cat === "CityBreak" ? "City break" : cat === "LastMinute" ? "Last minute" : cat}
+      </button>)}
+    </div>}
+    <div className="offer-grid">
+      {visible.map(offer => <OfferCard key={offer.id} offer={offer} search={search} />)}
     </div>
-  );
+  </>;
 }

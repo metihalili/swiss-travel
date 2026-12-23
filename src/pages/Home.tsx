@@ -1,231 +1,69 @@
-import Navbar from "../components/layout/Navbar";
-import Footer from "../components/layout/Footer";
-import Container from "../components/layout/Container";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, BedDouble, Headphones, Palmtree, PlaneTakeoff } from "lucide-react";
+import Hero from "../components/trips/Hero";
+import DestinationGrid from "../components/trips/DestinationGrid";
 import OffersGrid from "../components/offers/OffersGrid";
+import Callout from "../components/trips/Callout";
+import Reviews from "../components/trips/Reviews";
+import { useOffers } from "../features/offers/useOffers";
+import { destinations } from "../features/trips/destinations";
+import { useTravel } from "../features/trips/trip";
+
+const services = [
+  { title: "Flight tickets", icon: PlaneTakeoff, text: "Compare routes, fares and baggage for one-way, return or multi-city flights." },
+  { title: "Holiday packages", icon: Palmtree, text: "Combine flights, accommodation and transfers around your budget." },
+  { title: "Hotel bookings", icon: BedDouble, text: "Choose a neighborhood, room type and meal plan that suit your stay." },
+  { title: "Travel assistance", icon: Headphones, text: "Get help with date changes, travel documents, registrations and insurance." },
+];
+
 export default function Home() {
-  return (
-    <div className="min-h-screen bg-white text-neutral-900">
-      <Navbar />
+  const { offers } = useOffers();
+  const { inquire } = useTravel();
 
-      <main>
-        {/* HERO */}
-        <section className="border-b bg-white">
-          <Container>
-            <div className="py-10 md:py-14 grid gap-10 lg:grid-cols-2 lg:items-center">
-              <div>
-                <p className="text-xs font-semibold tracking-widest text-red-600 uppercase">
-                  Swiss Travel
-                </p>
+  return <>
+    <Hero />
+    <section className="wrap section popular">
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">Get inspired</span>
+          <h2>Popular destinations</h2>
+        </div>
+        <Link className="text-link" to="/destinations">View all<span> destinations</span> <ArrowRight size={19} /></Link>
+      </div>
+      <DestinationGrid places={destinations.slice(0, 4)} />
+    </section>
 
-                <h1 className="mt-3 text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900">
-                  Premium travel booking,
-                  <span className="text-neutral-900"> simple and fast.</span>
-                </h1>
+    {offers.length > 0 && <section className="wrap section featured">
+      <div className="section-heading">
+        <div><span className="eyebrow">Just in</span><h2>Featured offers</h2></div>
+        <Link className="text-link" to="/offers">View offers <ArrowRight size={19} /></Link>
+      </div>
+      <OffersGrid offers={offers.slice(0, 3)} />
+    </section>}
 
-                <p className="mt-5 max-w-xl text-base md:text-lg leading-relaxed text-neutral-600">
-                  Flights, packages, hotels and support — with quick replies and
-                  transparent offers. Message us and we’ll handle the details.
-                </p>
+    <section className="services section" id="services">
+      <div className="wrap service-grid">
+        <img alt="View of the sunset from an airplane window" src="/images/flight.webp" loading="lazy" />
+        <div>
+          <span className="eyebrow">Our services</span>
+          <h2>How can we help?</h2>
+          {services.map(({ title, icon: Icon, text }) =>
+            <button className="service" key={title} onClick={() => inquire({ service: title })}>
+              <Icon size={26} />
+              <span><b>{title}</b><span>{text}</span></span>
+              <ArrowUpRight size={20} />
+            </button>)}
+        </div>
+      </div>
+    </section>
 
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <a
-                    href="https://wa.me/+38975216775"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center rounded-xl bg-red-600 px-5 py-3 text-white text-sm font-semibold hover:bg-red-700"
-                  >
-                    Request an offer
-                  </a>
-
-                  <a
-                    href="/offers"
-                    className="inline-flex items-center justify-center rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-50"
-                  >
-                    View offers
-                  </a>
-                </div>
-
-                {/* TRUST STRIP */}
-                <div className="mt-8 grid grid-cols-3 gap-4 max-w-xl">
-                  <div className="rounded-2xl border border-neutral-200 p-4">
-                    <p className="text-sm font-semibold">Fast replies</p>
-                    <p className="mt-1 text-xs text-neutral-600">
-                      Support when you need it.
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-neutral-200 p-4">
-                    <p className="text-sm font-semibold">Best options</p>
-                    <p className="mt-1 text-xs text-neutral-600">
-                      We compare offers for you.
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-neutral-200 p-4">
-                    <p className="text-sm font-semibold">Local support</p>
-                    <p className="mt-1 text-xs text-neutral-600">
-                      Reliable service, clear info.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* HERO IMAGE */}
-              <div className="relative">
-                <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-100">
-                  <div className="aspect-[16/11]">
-                    <img
-                      src="/hero.png"
-                      alt="Travel"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                </div>
-
-                {/* subtle badge */}
-                <div className="absolute -bottom-4 left-4 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
-                  <p className="text-xs font-semibold text-neutral-900">
-                    Flights • Holidays • Hotels
-                  </p>
-                  <p className="mt-1 text-xs text-neutral-600">
-                    Request and we reply with options.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Container>
-        </section>
-
-        {/* SERVICES */}
-        <section className="bg-white">
-          <Container>
-            <div className="py-12 md:py-14">
-              <div className="flex items-end justify-between gap-6">
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-                    Services
-                  </h2>
-                  <p className="mt-2 text-neutral-600 max-w-2xl">
-                    Everything you need in one place — simple process, clear communication.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-8 grid gap-4 md:grid-cols-3">
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-sm font-semibold">Flight tickets</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    One-way, return, and multi-city. We find the best routes.
-                  </p>
-                </div>
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-sm font-semibold">Holiday packages</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    Hotel + flight bundles and seasonal deals.
-                  </p>
-                </div>
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-sm font-semibold">Support</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    Changes, questions, documents, and travel guidance.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Container>
-        </section>
-
-        {/* FEATURED OFFERS */}
-        <section className="bg-neutral-50 border-y">
-          <Container>
-            <div className="py-12 md:py-14">
-              <div className="flex items-end justify-between gap-6">
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-                    Featured offers
-                  </h2>
-                  <p className="mt-2 text-neutral-600">
-                    Updated regularly — ask for dates and availability.
-                  </p>
-                </div>
-
-                <a
-                  href="/offers"
-                  className="text-sm font-semibold text-neutral-800 hover:text-neutral-950"
-                >
-                  View all →
-                </a>
-              </div>
-
-              <div className="mt-8">
-                <OffersGrid limit={6} />
-              </div>
-            </div>
-          </Container>
-        </section>
-
-        {/* PROCESS (professional feeling) */}
-        <section className="bg-white">
-          <Container>
-            <div className="py-12 md:py-14">
-              <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-                How it works
-              </h2>
-
-              <div className="mt-8 grid gap-4 md:grid-cols-4">
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-xs font-semibold text-neutral-500">01</p>
-                  <p className="mt-2 text-sm font-semibold">Send request</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    Destination, dates, budget.
-                  </p>
-                </div>
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-xs font-semibold text-neutral-500">02</p>
-                  <p className="mt-2 text-sm font-semibold">We compare</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    Options from reliable sources.
-                  </p>
-                </div>
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-xs font-semibold text-neutral-500">03</p>
-                  <p className="mt-2 text-sm font-semibold">You choose</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    Best value for your trip.
-                  </p>
-                </div>
-                <div className="rounded-3xl border border-neutral-200 p-6">
-                  <p className="text-xs font-semibold text-neutral-500">04</p>
-                  <p className="mt-2 text-sm font-semibold">Booking & support</p>
-                  <p className="mt-2 text-sm text-neutral-600">
-                    Confirmation and help anytime.
-                  </p>
-                </div>
-              </div>
-
-              {/* CTA */}
-              <div className="mt-10 rounded-3xl border border-neutral-200 bg-white p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-                <div>
-                  <p className="text-lg font-semibold tracking-tight">
-                    Ready to plan your next trip?
-                  </p>
-                  <p className="mt-2 text-neutral-600">
-                    Message us and we’ll send you the best options.
-                  </p>
-                </div>
-                <a
-                  href="https://wa.me/+38975216775"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center rounded-xl bg-red-600 px-5 py-3 text-white text-sm font-semibold hover:bg-red-700"
-                >
-                  Request an offer
-                </a>
-              </div>
-            </div>
-          </Container>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
-  );
+    <section className="wrap section">
+      <div className="section-heading">
+        <div><span className="eyebrow">Traveler reviews</span><h2>In their words</h2></div>
+        <Link to="/testimonials" className="text-link">All reviews <ArrowRight size={19} /></Link>
+      </div>
+      <Reviews />
+    </section>
+    <Callout />
+  </>;
 }

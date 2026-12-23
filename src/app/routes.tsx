@@ -1,32 +1,31 @@
-import { Route } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { Navigate, Route } from "react-router-dom";
+import Layout from "../components/layout/Layout";
 import Home from "../pages/Home";
+import Destinations from "../pages/Destinations";
 import Offers from "../pages/Offers";
 import NotFound from "../pages/NotFound";
 import Testimonials from "../pages/Testimonials";
 import AdminLayout from "../pages/admin/AdminLayout";
-import AdminLogin from "../pages/admin/AdminLogin";
-import AdminOffers from "../pages/admin/AdminOffers";
 import ProtectedRoute from "../features/auth/ProtectedRoute";
+
+const AdminLogin = lazy(() => import("../pages/admin/AdminLogin"));
+const AdminOffers = lazy(() => import("../pages/admin/AdminOffers"));
 
 const AppRoutes = (
   <>
-    <Route path="/" element={<Home />} />
-    <Route path="/offers" element={<Offers />} />
-<Route path="/testimonials" element={<Testimonials />} />
-
-    <Route path="/admin" element={<AdminLayout />}>
-      <Route path="login" element={<AdminLogin />} />
-      <Route
-        path="offers"
-        element={
-          <ProtectedRoute>
-            <AdminOffers />
-          </ProtectedRoute>
-        }
-      />
+    <Route element={<Layout />}>
+      <Route index element={<Home />} />
+      <Route path="destinations" element={<Destinations />} />
+      <Route path="offers" element={<Offers />} />
+      <Route path="testimonials" element={<Testimonials />} />
+      <Route path="*" element={<NotFound />} />
     </Route>
-
-    <Route path="*" element={<NotFound />} />
+    <Route path="/admin" element={<Suspense fallback={<p role="status">Loading…</p>}><AdminLayout /></Suspense>}>
+      <Route index element={<Navigate to="offers" replace />} />
+      <Route path="login" element={<AdminLogin />} />
+      <Route path="offers" element={<ProtectedRoute><AdminOffers /></ProtectedRoute>} />
+    </Route>
   </>
 );
 

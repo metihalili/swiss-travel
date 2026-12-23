@@ -2,15 +2,17 @@ import { supabase } from "../../lib/supabase";
 import type { Offer } from "./Offers.types";
 
 export const offersApi = {
-  async list(): Promise<Offer[]> {
-    const { data, error } = await supabase
+  async list(activeOnly = false): Promise<Offer[]> {
+    const query = supabase
       .from("offers")
       .select("*")
       .order("created_at", { ascending: false });
+    if (activeOnly) query.eq("active", true);
+    const { data, error } = await query;
 
     if (error) throw error;
 
-    return (data ?? []).map((o: any) => ({
+    return (data ?? []).map((o) => ({
       id: o.id,
       title: o.title,
       destination: o.destination,
