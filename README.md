@@ -8,7 +8,7 @@ Use a recent Node.js version compatible with Vite 7. Install with `npm ci`, then
 
 - `/`, `/destinations`, `/offers` and `/services` are the four public pages.
 - `/account` opens messages and favorites.
-- `/admin` opens the staff dashboard. Follow the [setup guide](ADMIN.md) before enabling hosted accounts.
+- `/admin` opens the staff dashboard. The [staff guide](ADMIN.md) covers access, sign-in, and setup for a new environment.
 - `npm run lint` checks the code. `npm run build` runs TypeScript checks and generates the production site in `dist`. The host must return the app for direct visits to client-side routes.
 
 Local development offers a browser-only workspace for testing, with a switch between staff and traveler views. The production build has no local workspace. See [photography credits](PHOTOS.md).

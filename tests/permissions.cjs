@@ -21,7 +21,7 @@ create table storage.objects(bucket_id text,name text);alter table storage.objec
 grant usage on schema storage,auth to anon,authenticated;
 grant all on storage.objects to anon,authenticated;
 create policy old on storage.objects using (true) with check (true);
-create table public.offers(id uuid primary key default gen_random_uuid(),title text,destination text,active boolean,end_date date);
+create table public.offers(id uuid primary key default gen_random_uuid(),title text,destination text,active boolean,end_date text);
 alter table public.offers enable row level security; create policy old on public.offers using(true) with check(true);
 insert into auth.users values ('${u(1)}','owner@example.test',now());`);
   const setup = fs

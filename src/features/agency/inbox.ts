@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { listCustomers, listMessages, type Customer, type Message } from "../auth/auth.store";
+import { supabase } from "../../lib/supabase";
+import { preview, listCustomers, listMessages, type Customer, type Message } from "../auth/auth.store";
 
 export function conversations(rows: Message[]) {
   const groups = new Map<string, Message[]>();
@@ -20,8 +21,10 @@ export function useInbox(userId?: string) {
   useEffect(() => {
     let active = true;
     let busy = false;
+    let queued = false;
     async function load() {
-      if (busy || document.hidden) return;
+      if (!active || document.hidden) return;
+      if (busy) { queued = true; return; }
       busy = true;
       try {
         const [rows, people] = await Promise.all([listMessages(userId), userId ? [] : listCustomers()]);
@@ -30,15 +33,29 @@ export function useInbox(userId?: string) {
         setCustomers(people);
         setState("ready");
       } catch { if (active) setState("error"); }
-      finally { busy = false; }
+      finally {
+        busy = false;
+        if (queued && active) { queued = false; void load(); }
+      }
     }
     void load();
-    const timer = setInterval(load, 12000);
+    const channel = preview ? null : supabase
+      .channel("agency-inbox-" + crypto.randomUUID())
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "agency_messages",
+        ...(userId ? { filter: "user_id=eq." + userId } : {}),
+      }, () => void load())
+      .subscribe(status => { if (status === "SUBSCRIBED") void load(); });
+    // Keep a fallback when WebSocket traffic is blocked or a tab goes to sleep.
+    const timer = setInterval(load, 20000);
+    document.addEventListener("visibilitychange", load);
     window.addEventListener("focus", load);
     window.addEventListener("storage", load);
     return () => {
       active = false;
       clearInterval(timer);
+      if (channel) void supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", load);
       window.removeEventListener("focus", load);
       window.removeEventListener("storage", load);
     };

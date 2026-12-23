@@ -131,7 +131,8 @@ drop policy if exists swiss_visible on public.offers;
 create policy swiss_visible on public.offers as restrictive for select to anon, authenticated
 using ((select public.is_agency_staff()) or
   (active and (publish_on is null or publish_on <= (now() at time zone 'Europe/Skopje')::date)
-  and (end_date is null or end_date >= (now() at time zone 'Europe/Skopje')::date)
+  -- The original offers table stores ISO dates as text.
+  and (nullif(end_date::text, '') is null or end_date::text >= to_char(now() at time zone 'Europe/Skopje', 'YYYY-MM-DD'))
   and not (title='Jshs' and destination='Shhshs')));
 drop policy if exists swiss_read on public.offers;
 create policy swiss_read on public.offers for select to anon, authenticated using (true);
@@ -163,4 +164,14 @@ with check (bucket_id<>'offers' or (select public.is_agency_staff()));
 drop policy if exists swiss_art_delete on storage.objects;
 create policy swiss_art_delete on storage.objects as restrictive for delete to anon,authenticated
 using (bucket_id<>'offers' or (select public.is_agency_staff()));
+-- Realtime delivers inserts according to each subscriber's SELECT policies.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname='supabase_realtime' and not puballtables)
+    and not exists (select 1 from pg_publication_tables where pubname='supabase_realtime'
+      and schemaname='public' and tablename='agency_messages') then
+    alter publication supabase_realtime add table public.agency_messages;
+  end if;
+end $$;
+notify pgrst, 'reload schema';
 commit;

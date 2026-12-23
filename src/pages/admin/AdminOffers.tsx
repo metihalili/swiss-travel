@@ -64,7 +64,7 @@ function Editor({ initial, close, commit }: { initial: Offer; close: () => void;
           <label>Destination<input required value={o.destination} maxLength={65} onChange={e => patch({ destination: e.target.value })} placeholder="Antalya, Türkiye" /></label>
           <label>Category<select value={o.category} onChange={e => patch({ category: e.target.value as OfferCategory })}>
             {categories.map(cat => <option key={cat} value={cat}>{cat.replace(/([a-z])([A-Z])/g, "$1 $2")}</option>)}</select></label>
-          <label>Price from<input type="number" min="0.01" step="0.01" max="9999999" required value={o.priceFrom || ""} onChange={e => patch({ priceFrom: Number(e.target.value) })} /></label>
+          <label>Price from<input type="number" min="1" step="1" max="9999999" required value={o.priceFrom || ""} onChange={e => patch({ priceFrom: Number(e.target.value) })} /></label>
           <label>Currency<select value={o.currency} onChange={e => patch({ currency: e.target.value as Offer["currency"] })}><option>EUR</option><option>CHF</option></select></label>
           <label>Start date<input type="date" value={o.startDate || ""} onChange={e => patch({ startDate: e.target.value })} /></label>
           <label>End date<input type="date" min={o.startDate || ""} value={o.endDate || ""} onChange={e => patch({ endDate: e.target.value })} /></label>

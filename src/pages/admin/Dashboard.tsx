@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams, useParams } from "react-router-dom";
 import { ArrowUpRight, Globe2, Inbox as Mail, LayoutDashboard, Plus, SlidersHorizontal, Ticket, Users } from "lucide-react";
+import { supabase } from "../../lib/supabase";
 import Brand from "../../components/layout/Brand";
 import Inbox from "../../components/Inbox";
 import { SignOut } from "../../components/SignIn";
@@ -16,6 +17,40 @@ const menu = [
   ["overview", "Overview", LayoutDashboard], ["offers", "Offers", Ticket], ["inbox", "Inbox", Mail],
   ["customers", "Customers", Users], ["website", "Website", SlidersHorizontal],
 ] as const;
+
+function PasswordSettings() {
+  const [notice, update] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const password = String(fields.get("password") || "");
+    if (fields.get("repeat") !== password) return update("The passwords don’t match.");
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return update("Unable to update. Sign in again and use a new, unique password.");
+      form.reset();
+      update("Password updated.");
+    } catch { update("Couldn’t connect. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  return <details className="desk-card account-security">
+    <summary>Change my password</summary>
+    <form onSubmit={save} className="desk-form">
+      <div className="pair">
+        <label>New password<input type="password" name="password" minLength={12} autoComplete="new-password" required /></label>
+        <label>Repeat password<input type="password" name="repeat" minLength={12} autoComplete="new-password" required /></label>
+      </div>
+      <small>Choose a unique password with at least 12 characters.</small>
+      <button className="secondary" disabled={busy}>Update password</button>
+      <p role="status">{notice}</p>
+    </form>
+  </details>;
+}
 
 function Customers({ inbox }: { inbox: ReturnType<typeof useInbox> }) {
   const { member } = useAgency();
@@ -116,6 +151,7 @@ export default function Dashboard() {
             {!offers.length && <p>Create a new offer to set a price, choose a photo and schedule publication.</p>}
           </section>
         </div>
+        {!preview && <PasswordSettings />}
       </>}
       {section === "offers" && <AdminOffers offers={offers} reload={load} create={params.has("new")} />}
       {section === "inbox" && <><h1>Inbox</h1><Inbox key={params.toString()} staff inbox={inbox} recipient={params.get("to") || undefined}

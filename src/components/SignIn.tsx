@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { KeyRound, Mail, Phone } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { KeyRound, Mail, Phone, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAgency } from "../features/agency/context";
@@ -15,6 +15,22 @@ export function SignOut() {
 export default function SignIn({ staff = false }: { staff?: boolean }) {
   const { pending, member, available, phones, problem } = useAgency();
   const [email, setEmail] = useState("");
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
+  const emailLinks = import.meta.env.VITE_EMAIL_LINKS === "true";
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(import.meta.env.VITE_SUPABASE_URL + "/auth/v1/settings", {
+      headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+      signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error();
+      const settings = await response.json();
+      if (!controller.signal.aborted) setGoogleEnabled(!!settings.external?.google);
+    }).catch(() => {
+      if (!controller.signal.aborted) setGoogleEnabled(false);
+    });
+    return () => controller.abort();
+  }, []);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const next = new URLSearchParams(location.search);
@@ -25,6 +41,23 @@ export default function SignIn({ staff = false }: { staff?: boolean }) {
   async function login(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setStatus("");
+    if (staff) {
+      const form = e.currentTarget as HTMLFormElement;
+      const password = String(new FormData(form).get("password") || "");
+      try {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) {
+          setStatus("Couldn’t sign in. Check your email and password and try again.");
+        } else {
+          form.reset();
+          setStatus("Checking staff access…");
+        }
+      } catch { setStatus("Couldn’t connect. Please try again."); }
+      finally { setBusy(false); }
+      return;
+    }
+    if (!emailLinks) { setBusy(false); return; }
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(), options: { shouldCreateUser: !staff, emailRedirectTo: redirect },
     });
@@ -36,7 +69,7 @@ export default function SignIn({ staff = false }: { staff?: boolean }) {
   async function google() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirect } });
-    if (error) { setStatus("Google sign-in is unavailable. Use your email instead."); setBusy(false); }
+    if (error) { setStatus("Google sign-in is unavailable. Please try again later."); setBusy(false); }
   }
 
   return <div className="access-page">
@@ -51,11 +84,18 @@ export default function SignIn({ staff = false }: { staff?: boolean }) {
           <><p>{member.suspended ? "Account access is paused. Please contact our office." : "This account doesn’t have staff access."}</p>
             <SignOut /></> :
           available ? <form className="desk-form" onSubmit={login}>
-            {import.meta.env.VITE_GOOGLE_LOGIN === "true" && <button type="button" className="secondary" disabled={busy} onClick={google}>
-              <KeyRound size={18} />Continue with Google</button>}
-            <label>Email address<input type="email" required value={email} autoComplete="email" placeholder="you@example.com" onChange={e => setEmail(e.target.value)} /></label>
-            <button className="btn" disabled={busy}><Mail size={18} />Email me a sign-in link</button>
-            <small>Sign in without a password.{!staff && " Your first sign-in creates your account."}</small>
+            {googleEnabled && <button type="button" className="secondary" disabled={busy} onClick={google}>
+              <UserRound size={18} />Continue with Google</button>}
+            {!staff && !emailLinks && (googleEnabled === null ? <p>Checking sign-in options…</p> :
+              googleEnabled ? <small>Your first Google sign-in creates your Swiss Travel account.</small> :
+                <><p>Customer sign-in is temporarily unavailable. You can still contact our team.</p>
+                  <a className="text-link" href={call(phones[0])}><Phone size={16} />{phones[0]}</a></>)}
+            {(staff || emailLinks) && <>
+              <label>Email address<input type="email" required value={email} autoComplete="username" placeholder="you@example.com" onChange={e => setEmail(e.target.value)} /></label>
+              {staff && <label>Password<input type="password" name="password" required autoComplete="current-password" /></label>}
+              <button className="btn" disabled={busy}>{staff ? <><KeyRound size={18} />Sign in</> :
+                <><Mail size={18} />Email me a sign-in link</>}</button>
+            </>}
             <p role="status">{status || problem}</p>
           </form> : <p role="status">{staff ? "Staff access needs the one-time Supabase setup. See ADMIN.md in the project." : problem}</p>}
         {!pending && !available && <a className="text-link" href={call(phones[0])}><Phone size={16} /> {phones[0]}</a>}
