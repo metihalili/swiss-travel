@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, MapPin, MessageCircle, Phone, X } from "lucide-react";
+import Itinerary from "./Itinerary";
 import { photo } from "../../features/trips/destinations";
 import { call, dateKey, displayDate, party, phones, readSearch, whatsapp, type Inquiry } from "../../features/trips/trip";
 
@@ -79,6 +80,13 @@ function Quote({ place, offer, service, search = readSearch() }: Inquiry) {
 
 export default function TripDialog({ request, close }: { request: Inquiry | "contact"; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [planOpen, setPlanOpen] = useState(request !== "contact" && !!request.showPlan);
+  const place = request !== "contact" ? request.place : undefined;
+  function openQuote() {
+    setPlanOpen(false);
+    ref.current?.scrollTo(0, 0);
+    ref.current?.querySelector<HTMLButtonElement>(".dialog-close")?.focus();
+  }
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -89,7 +97,8 @@ export default function TripDialog({ request, close }: { request: Inquiry | "con
     <dialog ref={ref} aria-labelledby="dialog-title" className="trip-dialog"
       onCancel={close} onClick={e => { if (e.target === ref.current) close(); }}>
       <button className="dialog-close" aria-label="Close dialog" onClick={close}><X size={21} /></button>
-      {request === "contact" ? <Contact /> : <Quote {...request} />}
+      {request === "contact" ? <Contact /> : planOpen && place ?
+        <Itinerary place={place} onQuote={openQuote} /> : <Quote {...request} />}
     </dialog>
   );
 }

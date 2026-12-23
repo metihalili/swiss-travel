@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { TravelContext, type Inquiry } from "../../features/trips/trip";
 import { destinations } from "../../features/trips/destinations";
 import TripDialog from "../trips/TripDialog";
@@ -11,7 +11,14 @@ const titles: Record<string, string> = {
   "/": "Holiday packages, flights & hotels",
   "/destinations": "Destinations",
   "/offers": "Travel offers",
-  "/testimonials": "Traveler reviews",
+  "/services": "Travel services & trip planner",
+};
+
+const descriptions: Record<string, string> = {
+  "/": "Plan a holiday with Swiss Travel in Gostivar. Discover trip ideas and get help with flights, hotels and travel packages.",
+  "/destinations": "Explore beach, city and nature trips. Save favorites and compare suggested stays and highlights side by side.",
+  "/offers": "Browse travel offers and day-by-day itineraries, then request prices for your dates and group.",
+  "/services": "Plan a holiday, request flight or hotel options, or get help with an existing booking from the Swiss Travel team.",
 };
 
 function readSaved() {
@@ -26,13 +33,21 @@ export default function Layout() {
   const [saved, setSaved] = useState<string[]>(readSaved);
   const [dialog, setDialog] = useState<Inquiry | "contact" | null>(null);
   const { hash, pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const page = pathname.toLowerCase().replace(/\/$/, "") || "/";
 
   useEffect(() => {
-    document.title = (titles[pathname] || "Page not found") + " | Swiss Travel";
+    if (page === "/" && hash === "#services") {
+      navigate("/services", { replace: true });
+      return;
+    }
+    document.title = (titles[page] || "Page not found") + " | Swiss Travel";
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (description) description.content = descriptions[page] || descriptions["/"];
     const section = hash ? document.getElementById(hash.slice(1)) : null;
     if (section) section.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [pathname, hash, search]);
+  }, [page, hash, search, navigate]);
 
   function toggle(id: string) {
     const next = saved.includes(id) ? saved.filter(item => item !== id) : [...saved, id];

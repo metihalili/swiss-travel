@@ -16,6 +16,7 @@ export type Search = {
 
 export type Inquiry = {
   place?: Destination;
+  showPlan?: boolean;
   offer?: Offer;
   service?: string;
   search?: Search;

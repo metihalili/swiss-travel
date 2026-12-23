@@ -1,24 +1,23 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, BedDouble, Headphones, Palmtree, PlaneTakeoff } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BedDouble, Headphones, MapPin, Moon, Palmtree, PlaneTakeoff } from "lucide-react";
 import Hero from "../components/trips/Hero";
 import DestinationGrid from "../components/trips/DestinationGrid";
 import OffersGrid from "../components/offers/OffersGrid";
-import Callout from "../components/trips/Callout";
-import Reviews from "../components/trips/Reviews";
 import { useOffers } from "../features/offers/useOffers";
 import { destinations } from "../features/trips/destinations";
 import { useTravel } from "../features/trips/trip";
 
 const services = [
-  { title: "Flight tickets", icon: PlaneTakeoff, text: "Compare routes, fares and baggage for one-way, return or multi-city flights." },
-  { title: "Holiday packages", icon: Palmtree, text: "Combine flights, accommodation and transfers around your budget." },
-  { title: "Hotel bookings", icon: BedDouble, text: "Choose a neighborhood, room type and meal plan that suit your stay." },
-  { title: "Travel assistance", icon: Headphones, text: "Get help with date changes, travel documents, registrations and insurance." },
+  { type: "flight", title: "Flights", icon: PlaneTakeoff, text: "Compare routes and fares" },
+  { type: "holiday", title: "Holiday packages", icon: Palmtree, text: "Combine flights and hotels" },
+  { type: "hotel", title: "Hotel stays", icon: BedDouble, text: "Find a room that fits" },
+  { type: "help", title: "Travel assistance", icon: Headphones, text: "Get help with a booking" },
 ];
 
 export default function Home() {
   const { offers } = useOffers();
   const { inquire } = useTravel();
+  const rome = destinations.find(p => p.id === "rome");
 
   return <>
     <Hero />
@@ -32,7 +31,6 @@ export default function Home() {
       </div>
       <DestinationGrid places={destinations.slice(0, 4)} />
     </section>
-
     {offers.length > 0 && <section className="wrap section featured">
       <div className="section-heading">
         <div><span className="eyebrow">Just in</span><h2>Featured offers</h2></div>
@@ -40,30 +38,33 @@ export default function Home() {
       </div>
       <OffersGrid offers={offers.slice(0, 3)} />
     </section>}
-
-    <section className="services section" id="services">
-      <div className="wrap service-grid">
-        <img alt="View of the sunset from an airplane window" src="/images/flight.webp" loading="lazy" />
-        <div>
-          <span className="eyebrow">Our services</span>
-          <h2>How can we help?</h2>
-          {services.map(({ title, icon: Icon, text }) =>
-            <button className="service" key={title} onClick={() => inquire({ service: title })}>
-              <Icon size={26} />
-              <span><b>{title}</b><span>{text}</span></span>
-              <ArrowUpRight size={20} />
-            </button>)}
+    <section className="weekend">
+      <div className="wrap">
+        <div className="weekend-art">
+          <img src="/images/rome-wide.webp" alt="An afternoon at the Colosseum" loading="lazy" />
+          <span><MapPin size={16} /> Rome, Italy</span>
+        </div>
+        <div className="weekend-text">
+          <span className="eyebrow">The weekend guide</span>
+          <h2>Three nights <br />in <em>Rome.</em></h2>
+          <p>Walk through the ancient Forum, wander the cobbled lanes of Trastevere and find your favorite gelato on the way back to the hotel.</p>
+          <div className="meta-row"><span><Moon size={17} /> 3 nights</span><span><PlaneTakeoff size={18} /> City break</span></div>
+          <button className="btn" onClick={() => inquire({ place: rome, showPlan: true })}>See itinerary <ArrowRight size={18} /></button>
+          <Link className="text-link" to="/offers">All travel offers <ArrowRight size={17} /></Link>
         </div>
       </div>
     </section>
-
     <section className="wrap section">
       <div className="section-heading">
-        <div><span className="eyebrow">Traveler reviews</span><h2>In their words</h2></div>
-        <Link to="/testimonials" className="text-link">All reviews <ArrowRight size={19} /></Link>
+        <div><span className="eyebrow">Swiss Travel services</span><h2>Plan with our team</h2></div>
+        <Link to="/services" className="text-link">Services <ArrowRight size={18} /></Link>
       </div>
-      <Reviews />
+      <div className="quick-links">
+        {services.map(({ type, title, icon: Icon, text }) => <Link to={"/services?type=" + type} key={type}>
+          <Icon size={29} /><ArrowUpRight size={18} />
+          <h3>{title}</h3><p>{text}</p>
+        </Link>)}
+      </div>
     </section>
-    <Callout />
   </>;
 }

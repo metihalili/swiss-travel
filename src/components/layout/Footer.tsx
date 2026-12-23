@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, MapPin, Phone } from "lucide-react";
-import { call, phones, whatsapp, useTravel } from "../../features/trips/trip";
+import { call, phones, whatsapp } from "../../features/trips/trip";
 import Brand from "./Brand";
 
 export default function Footer() {
-  const { inquire } = useTravel();
   return (
     <footer id="contact" className="footer">
       <div className="wrap">
@@ -18,13 +17,14 @@ export default function Footer() {
             <Link to="/destinations">Destinations</Link>
             <Link to="/offers">Travel offers</Link>
             <Link to="/destinations?saved=1">Saved trips</Link>
-            <Link to="/testimonials">Traveler reviews</Link>
+            <Link to="/services#reviews">Traveler reviews</Link>
           </div>
           <div>
             <h3>Our services</h3>
-            {["Flight tickets", "Holiday packages", "Hotel bookings", "Travel assistance"].map(service =>
-              <button key={service} onClick={() => inquire({ service })}>{service}</button>
-            )}
+            <Link to="/services?type=flight">Flight tickets</Link>
+            <Link to="/services?type=holiday">Holiday packages</Link>
+            <Link to="/services?type=hotel">Hotel bookings</Link>
+            <Link to="/services?type=help">Travel assistance</Link>
           </div>
           <div>
             <h3>Get in touch</h3>

@@ -47,6 +47,30 @@ export const destinations = [
     description: "Wake up in a cave hotel, watch the balloons drift above Göreme when weather allows, and follow the trails through Rose Valley in the late afternoon.",
     highlights: ["Göreme", "Rose Valley", "Cave hotels"],
   },
+  {
+    id: "rome", name: "Rome", region: "Italy", style: "City",
+    duration: "3 nights", title: "Rome, one piazza at a time",
+    description: "Combine the Colosseum and Vatican Museums with afternoons in Monti and long dinners in Trastevere.",
+    highlights: ["Colosseum", "Vatican Museums", "Trastevere"],
+  },
+  {
+    id: "barcelona", name: "Barcelona", region: "Spain", style: "City",
+    duration: "4 nights", title: "Gaudí, tapas and the sea",
+    description: "Split your days between Gaudí’s buildings, the shaded squares of Gràcia and the shore at Barceloneta.",
+    highlights: ["Sagrada Família", "Park Güell", "Barceloneta"],
+  },
+  {
+    id: "bali", name: "Bali", region: "Indonesia", style: "Nature",
+    duration: "7 nights", title: "From rice terraces to the ocean",
+    description: "Start in the green hills around Ubud, visit a lakeside temple and spend your last few days by the ocean.",
+    highlights: ["Ubud", "Lake Beratan", "Uluwatu"],
+  },
+  {
+    id: "antalya", name: "Antalya", region: "Türkiye", style: "Beach",
+    duration: "7 nights", title: "A week on the Turkish Riviera",
+    description: "Pair a beach hotel with a day in the old harbor and a visit to the Düden waterfalls.",
+    highlights: ["Kaleiçi", "Konyaaltı", "Düden waterfalls"],
+  },
 ];
 
 export type Destination = (typeof destinations)[number];

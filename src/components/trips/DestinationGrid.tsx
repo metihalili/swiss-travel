@@ -11,7 +11,7 @@ export default function DestinationGrid({ places, search }: Props) {
       {places.map(place => {
         const liked = saved.includes(place.id);
         return <article className="place" key={place.id}>
-          <button className="place-image" onClick={() => inquire({ place, search })}>
+          <button className="place-image" onClick={() => inquire({ place, search, showPlan: true })}>
             <img loading="lazy" src={photo(place.id)} alt="" />
             <span className="place-text">
               <strong>{place.name}</strong>

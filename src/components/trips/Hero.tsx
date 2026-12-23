@@ -44,7 +44,7 @@ export default function Hero() {
               <button aria-label="Next destination" onClick={() => move(1)}><ArrowRight size={21} /></button>
               <span className="slide-progress">0{index + 1}<span><i style={{ width: (index + 1) * 100 / slides.length + "%" }} /></span>0{slides.length}</span>
             </div>
-            <button className="location" aria-live="polite" onClick={() => inquire({ place })}>
+            <button className="location" aria-live="polite" onClick={() => inquire({ place, showPlan: true })}>
               <MapPin size={18} />{slide.location}
             </button>
           </div>
