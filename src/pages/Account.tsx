@@ -6,6 +6,7 @@ import { enterPreview, preview } from "../features/auth/auth.store";
 import { useOffers } from "../features/offers/useOffers";
 
 import SignIn, { SignOut } from "../components/SignIn";
+import PasswordSettings from "../components/PasswordSettings";
 import Inbox from "../components/Inbox";
 import Resorts from "../components/Resorts";
 import DestinationGrid from "../components/trips/DestinationGrid";
@@ -37,7 +38,7 @@ function Messages({ id, start }: { id: string; start: boolean }) {
 }
 
 export default function Account() {
-  const { member, saved } = useAgency();
+  const { member, saved, recovering } = useAgency();
   const [params] = useSearchParams();
   const favorites = params.get("tab") === "saved";
   if (!member || member.suspended) return <SignIn />;
@@ -50,10 +51,12 @@ export default function Account() {
         <SignOut />
       </div>
     </div>
+    {recovering && !preview && <PasswordSettings recovery />}
     <nav aria-label="Account">
       <Link to="/account" aria-current={!favorites ? "page" : undefined}><MessageSquare size={17} />Messages</Link>
       <Link to="/account?tab=saved" aria-current={favorites ? "page" : undefined}><Heart size={17} />Favorites ({saved.length})</Link>
     </nav>
     {favorites ? <Favorites /> : <Messages key={member.user_id + params.toString()} id={member.user_id} start={params.has("new")} />}
+    {!recovering && !preview && <PasswordSettings />}
   </div>;
 }

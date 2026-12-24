@@ -130,3 +130,26 @@ body:not(:has(.site-header)) .access-page { min-height:100vh; }
   .account-page nav a { font-size:14px; }
   .account-page nav { gap:16px; }
 }
+
+.access-body { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.access-body .desk-form { gap:15px; grid-template-columns:minmax(0,1fr); }
+.access-switch { display:grid; grid-template-columns:1fr 1fr; padding:4px; width:100%; background:#eef2f6; border-radius:14px; }
+.access-switch button { padding:11px 4px; font-weight:700; font-size:14px; border-radius:11px; color:#4d6279; }
+.access-switch button[aria-pressed=true] { color:var(--ink); background:white; box-shadow:0 2px 7px #12243a14; }
+.access-links { display:flex; gap:13px; justify-content:center; flex-wrap:wrap; }
+.access-links:empty { display:none; }
+.access-body .password-field { display:flex; align-items:center; position:relative; min-width:0; }
+.access-body .password-field input[type=password], .access-body .password-field input[type=text] { padding-right:46px; }
+.password-field button { display:grid; place-items:center; position:absolute; right:1px; width:42px; height:42px; border-radius:11px; color:#536c83; }
+.password-field button:hover { color:var(--red); }
+.access-body .desk-form .auth-error { font-size:14px; color:#a61428; background:#fff2f3; border-radius:12px; padding:11px 14px; }
+.account-page .account-security { border:1px solid var(--line); border-radius:15px; padding:20px; }
+.account-security summary { font-weight:650; cursor:pointer; }
+.account-page .account-security .pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px; }
+.account-page .account-security .desk-form { margin-top:18px; }
+.account-page .account-security .secondary { justify-self:start; }
+@media (max-width:520px) {
+  .access-body .desk-form input:not([type=checkbox]) { font-size:16px; }
+  .access-body .btn { white-space:normal; padding-inline:12px; font-size:14px; }
+  .access-switch button { font-size:13px; }
+}

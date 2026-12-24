@@ -6,6 +6,7 @@ export const AgencyContext = createContext<{
   member: Member | null;
   pending: boolean;
   available: boolean;
+  recovering: boolean;
   problem: string;
   saved: string[];
   toggle: (id: string) => void;

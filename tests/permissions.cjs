@@ -89,6 +89,27 @@ insert into auth.users values ('${u(1)}','owner@example.test',now());`);
   await user(2);
   await expectFail(msg(2, false));
   assert.equal((await all("select * from agency_saved")).length, 0);
+  // Simulate the real confirmation event after a customer signs up.
+  await user(4);
+  assert.equal((await all("select * from agency_customers")).length, 0);
+  await expectFail(msg(4, false));
+  await db.exec("reset role");
+  await all("update auth.users set email_confirmed_at = now() where id = '" + u(4) + "'");
+  await user(4);
+  const profile = await all("select email from agency_customers");
+  assert.deepEqual(profile, [{ email: "pending@example.test" }]);
+  await all(msg(4, false));
+  await expectFail(msg(4, true));
+  await user(1);
+  await all(msg(4, true));
+  await user(4);
+  const thread = await all("select user_id,staff from agency_messages order by staff");
+  assert.deepEqual(thread, [
+    { user_id: u(4), staff: false },
+    { user_id: u(4), staff: true },
+  ]);
+  await user(3);
+  assert.equal((await all("select * from agency_messages")).length, 0);
   await user(1);
   await all("delete from offers where title='b'");
   assert.equal(

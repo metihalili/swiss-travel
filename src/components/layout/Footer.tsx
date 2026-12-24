@@ -5,7 +5,7 @@ import { call } from "../../features/trips/trip";
 import Brand from "./Brand";
 
 export default function Footer() {
-  const { content, phones, whatsapp, social } = useAgency();
+  const { content, phones, whatsapp, social, member } = useAgency();
   return (
     <footer id="contact" className="footer">
       <div className="wrap">
@@ -20,6 +20,7 @@ export default function Footer() {
             <Link to="/offers">Travel offers</Link>
             <Link to="/account?tab=saved">Saved trips</Link>
             <Link to="/account">My messages</Link>
+            {!member && <Link to="/account?signup=1">Create an account</Link>}
             {!!content.reviews.length && <Link to="/services#reviews">Traveler reviews</Link>}
           </div>
           <div>

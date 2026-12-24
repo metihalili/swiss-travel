@@ -18,6 +18,7 @@ export default function Inbox({ inbox, staff = false, start, recipient }: Props)
   const [draft] = useState(() => start === "new" && !staff ? JSON.parse(sessionStorage.getItem("swiss.draft") || "{}") : {});
   const [subject, setSubject] = useState<string>(draft.subject || "");
   const [drafts, setDrafts] = useState<Record<string, string>>({ new: draft.body || "" });
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const log = useRef<HTMLDivElement>(null);
@@ -39,11 +40,13 @@ export default function Inbox({ inbox, staff = false, start, recipient }: Props)
     e.preventDefault();
     if (!target || (staff && !thread && selected !== "new") || busy || !title || !body.trim()) return;
     setBusy(true);
+    setSent(false);
     setError("");
     try {
       const msg = await sendMessage({ user_id: target, subject: title, body: body.trim(), staff });
       setDrafts(prev => ({ ...prev, [key]: "" }));
       if (!staff) sessionStorage.removeItem("swiss.draft");
+      setSent(true);
       setSubject("");
       search("");
       setWaiting(false);
@@ -58,12 +61,12 @@ export default function Inbox({ inbox, staff = false, start, recipient }: Props)
         <input type="search" placeholder="Search conversations" aria-label="Search conversations" value={query}
           onChange={e => { search(e.target.value); select(undefined); }} />
         <label className="tick"><input type="checkbox" checked={waiting} onChange={e => { setWaiting(e.target.checked); select(undefined); }} />Needs a reply</label>
-      </> : <button className="secondary" onClick={() => select("new")}><Plus size={17} /> New question</button>}
+      </> : <button className="secondary" onClick={() => { setSent(false); select("new"); }}><Plus size={17} /> New question</button>}
       {state === "error" && <button className="subtle" onClick={reload}>Couldn’t sync. Retry</button>}
       {state === "loading" && <p role="status">Loading messages…</p>}
       {!filtered.length && state === "ready" && <p>No conversations here yet.</p>}
       <div className="thread-list">
-        {filtered.map(({ key: id, last }) => <button key={id} aria-pressed={id === thread?.key} onClick={() => select(id)}>
+        {filtered.map(({ key: id, last }) => <button key={id} aria-pressed={id === thread?.key} onClick={() => { setSent(false); select(id); }}>
           <b>{last.subject}</b>{staff && <span>{email(last.user_id)}</span>}
           <span>{last.body}</span>
           <small>{last.staff ? "Replied" : staff ? "Needs reply" : "Sent"} · {timestamp(last.created_at)}</small>
@@ -85,7 +88,8 @@ export default function Inbox({ inbox, staff = false, start, recipient }: Props)
           <form className="desk-form" onSubmit={send}>
             {!thread && <input aria-label="Subject" placeholder="Subject or offer name" required maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} />}
             <textarea aria-label="Message" placeholder="Write a message…" rows={3} required maxLength={2400} value={body}
-              onFocus={() => select(key)} onChange={e => setDrafts({ ...drafts, [key]: e.target.value })} />
+              onFocus={() => { setSent(false); select(key); }} onChange={e => setDrafts({ ...drafts, [key]: e.target.value })} />
+            {sent && <small role="status">{staff ? "Reply sent." : "Message sent. Our team will reply in this conversation."}</small>}
             {error && <p role="alert">{error}</p>}
             <div className="between"><small>Leave out IDs, plates and payment details.</small>
               <button className="btn" disabled={busy || !title || !body.trim()}><Send size={16} />{staff ? "Send reply" : "Send message"}</button>

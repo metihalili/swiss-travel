@@ -8,6 +8,7 @@ import { AgencyContext } from "./context";
 export default function AgencyProvider({ children }: PropsWithChildren) {
   const [content, update] = useState(defaults);
   const [available, setAvailable] = useState(false);
+  const [recovering, setRecovering] = useState(false);
   const [pending, setPending] = useState(true);
   const [problem, setProblem] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
@@ -52,7 +53,8 @@ export default function AgencyProvider({ children }: PropsWithChildren) {
       }
     }
     const onChange = preview ? null : supabase.auth.onAuthStateChange(event => {
-      if (event === "SIGNED_OUT") { setMember(null); setSaved([]); }
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "SIGNED_OUT") { setRecovering(false); setMember(null); setSaved([]); }
       if (event !== "INITIAL_SESSION") setTimeout(() => { if (current) void refresh(); }, 0);
     });
     void refresh();
@@ -81,7 +83,7 @@ export default function AgencyProvider({ children }: PropsWithChildren) {
     sessionStorage.setItem("swiss.draft", JSON.stringify({ subject: subject.slice(0, 160), body }));
     navigate("/account?tab=messages&new=1");
   }
-  return <AgencyContext.Provider value={{ content, update, member, pending, available, problem, saved, toggle, ask }}>
+  return <AgencyContext.Provider value={{ content, update, member, pending, available, recovering, problem, saved, toggle, ask }}>
     {children}
     {notice && <button className="swiss-notice" role="alert" onClick={() => setNotice("")}>{notice} ×</button>}
   </AgencyContext.Provider>;
